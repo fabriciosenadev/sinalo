@@ -1,10 +1,22 @@
 # Roadmap do Sinalo
 
 **Versão atual:** 1.6.0 — série estável, publicada
-**Revisado em:** 02/11/2026
+**Revisado em:** 15/11/2026
 
 Este roadmap separa o que já foi entregue das melhorias futuras. A série 1.x
 continua recebendo correções e novas funcionalidades compatíveis.
+
+## Prioridade atual — Liturgia e integração com Louvor JA Flute
+
+Esta frente vem **antes das demais melhorias futuras**. A [lista de execução](liturgia-louvor-ja-prioridades.md)
+mantém a ordem interna, o status, as pendências, a validação e a versão publicada
+de cada entrega. A integração opcional com o Flute já publicada na 1.6.0 é a base;
+a liturgia ainda é um experimento local em Debug.
+
+O primeiro marco é operar no Sinalo instalado: importar um `.ja`, reabrir o app
+sem perder roteiro e vínculos, reproduzir um vídeo local e acionar uma música no
+Flute. Depois vêm a edição do roteiro e a operação das ferramentas direto dele.
+O restante do roadmap fica mantido, com suas dependências e ordem relativa.
 
 ## Entrega 1.6.0 — integração local com Louvor JA Flute
 
@@ -250,7 +262,10 @@ de saída e o funcionamento offline das instalações atuais.
    operação rápida e da fila que está efetivamente em execução.
    Carga muito grande; spec `Sinalo-specs/roteiro-evento-blocos.md`.
    R1 cobre MP4 e ferramentas nativas, após programação persistente e integração
-   com fila. R2 cobre adaptadores externos com capacidades/limitações explícitas.
+   com fila. Antes de iniciar R1, conciliar o escopo com o que já tiver sido
+   entregue pela Liturgia, reutilizando o modelo e os comandos onde fizer sentido.
+   A operação manual da Liturgia não depende dessa fila futura.
+   R2 cobre adaptadores externos com capacidades/limitações explícitas.
    Não exigir áudio/imagens para começar; não avançar ferramentas interativas
    automaticamente nem prometer controle de aplicativo externo que não existe.
 6. **Paridade avançada — prioridade condicionada, após o núcleo.** Adicionar

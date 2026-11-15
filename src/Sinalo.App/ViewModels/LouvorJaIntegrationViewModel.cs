@@ -273,8 +273,13 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     private Task OpenAsync()
     {
         if (!CanOpen) return Task.CompletedTask;
+        return OpenSongAsync(SelectedSong!, SelectedMode.Mode);
+    }
+    public Task OpenSongAsync(LouvorJaSong song, LouvorJaMode mode)
+    {
+        if (_disposed || !IsConnected || IsWorking || IsSearching) return Task.CompletedTask;
+        if (mode == LouvorJaMode.Instrumental && !song.HasInstrumental) return Task.CompletedTask;
         if (_playbackConflict?.Invoke() is { } conflict) { Message = conflict; return Task.CompletedTask; }
-        var song = SelectedSong!; var mode = SelectedMode.Mode;
         return RunAsync("Solicitando abertura no Louvor JA…", async token =>
         {
             await _client.OpenAsync(song.Id, mode, token);

@@ -62,4 +62,8 @@
     <Version>1.6.0</Version>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="LiturgyExperimentWindow.xaml.cs" />
+    <Page Remove="LiturgyExperimentWindow.xaml" />
+  </ItemGroup>
 </Project>

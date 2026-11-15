@@ -77,6 +77,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         InitializeWorkspaceUi();
         InitializeLouvorJaIntegration();
+#if DEBUG
+        LiturgyExperimentButton.Visibility = Visibility.Visible;
+        LiturgyExperimentButton.Click += (_, _) => new LiturgyExperimentWindow(this).ShowDialog();
+#endif
         SourceInitialized += (_, _) => SystemThemeService.ApplyTitleBar(this, SystemThemeService.IsWindowsDarkTheme());
         _timerRefresh.Tick += TimerRefresh_Tick;
         _updateCheckTimer.Tick += PeriodicUpdateCheck_Tick;
