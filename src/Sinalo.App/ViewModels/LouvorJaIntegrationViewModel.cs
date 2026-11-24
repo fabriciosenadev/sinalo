@@ -11,6 +11,13 @@ public sealed record LouvorJaModeOption(LouvorJaMode Mode, string Label);
 
 public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDisposable
 {
+    [ObservableProperty] private bool showConnectionSettings = true;
+    public Func<string,string,bool>? ConfirmReplacement { get; set; }
+    public string ToggleCaption => State?.IsPaused==true ? "Continuar" : "Pausar";
+    private int _songOpening;
+    public bool IsOpeningSong => Volatile.Read(ref _songOpening)!=0;
+    public string OpenCaption => IsOpeningSong ? "Abrindo música…" : SelectedMode.Mode==LouvorJaMode.Silent ? "Exibir letra no Flute" : "Reproduzir no Flute";
+    public long ConfirmedOpenSequence { get; private set; }
     private ILouvorJaClient _client;
     private readonly Func<int, ILouvorJaClient>? _clientFactory;
     private readonly Func<string, CancellationToken, Task>? _launch;
@@ -104,11 +111,12 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     public bool IsWorking => IsBusy || (_session is not null && ConnectionState == LouvorJaConnectionState.Waiting);
     public bool CanDisconnect => !_disposed && (IsReal || !IsWorking);
     public bool CanConnect => !IsWorking && !_disposed;
-    public bool CanEditSearch => IsConnected && !IsWorking && !_disposed;
+    public bool CanEditSearch => IsConnected && !IsWorking && !IsOpeningSong && !_disposed;
     public bool CanSearch => CanEditSearch && !string.IsNullOrWhiteSpace(Query);
-    public bool CanOpen => IsConnected && !IsWorking && !IsSearching && SelectedSong is not null && (SelectedMode.Mode != LouvorJaMode.Instrumental || SelectedSong.HasInstrumental);
-    public bool CanControl => IsConnected && !IsWorking && State?.Type == "media";
-    public bool CanRefresh => IsConnected && !IsWorking;
+    public bool CanOpen => CanOpenResult(SelectedSong);
+    private bool CanOpenResult(LouvorJaSong? song) => !_disposed && !IsOpeningSong && IsConnected && !IsWorking && !IsSearching && song is {Id:>0} && (SelectedMode.Mode != LouvorJaMode.Instrumental || song.HasInstrumental);
+    public bool CanControl => IsConnected && !IsWorking && !IsOpeningSong && State?.Type == "media";
+    public bool CanRefresh => IsConnected && !IsWorking && !IsOpeningSong;
     public bool CanNext => CanControl && State!.SlideIndex < State.TotalSlides - 1;
     public bool CanPrevious => CanControl && State!.SlideIndex > 0;
     public string ConnectionLabel => _session is null
@@ -134,10 +142,11 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
         CancelSearch(); _searchNeedsRefresh = !string.IsNullOrWhiteSpace(Query);
         SearchStatus = value ? "Digite para pesquisar músicas automaticamente." : "Conecte ao Louvor JA para pesquisar músicas.";
         OnPropertyChanged(nameof(ConnectionLabel)); NotifyCommands();
+        OnPropertyChanged(nameof(StateLabel)); ShowConnectionSettings=!value;
         if (value) QueuePendingSearch();
     }
     partial void OnSelectedSongChanged(LouvorJaSong? value) => NotifyCommands();
-    partial void OnSelectedModeChanged(LouvorJaModeOption value) => NotifyCommands();
+    partial void OnSelectedModeChanged(LouvorJaModeOption value) { NotifyCommands();OnPropertyChanged(nameof(OpenCaption)); }
     partial void OnQueryChanged(string value)
     {
         CancelSearch(); Songs.Clear(); SelectedSong = null;
@@ -202,7 +211,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
         }
     }
     partial void OnStateChanged(LouvorJaState? value)
-    { OnPropertyChanged(nameof(PresentationTitle)); OnPropertyChanged(nameof(StateLabel)); NotifyCommands(); }
+    { OnPropertyChanged(nameof(PresentationTitle)); OnPropertyChanged(nameof(StateLabel)); OnPropertyChanged(nameof(ToggleCaption)); NotifyCommands(); }
     partial void OnSelectedScenarioChanged(LouvorJaScenarioOption value)
     {
         _setScenario(value.Scenario); _reset(); IsConnected = false; State = null; Songs.Clear(); SelectedSong = null;
@@ -213,6 +222,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     {
         foreach (var name in new[] { nameof(IsWorking), nameof(CanEditSearch), nameof(CanDisconnect), nameof(CanChangeScenario), nameof(CanConnect), nameof(CanSearch), nameof(CanOpen), nameof(CanControl), nameof(CanRefresh), nameof(CanNext), nameof(CanPrevious) }) OnPropertyChanged(name);
         ConnectCommand.NotifyCanExecuteChanged(); SearchCommand.NotifyCanExecuteChanged(); OpenCommand.NotifyCanExecuteChanged();
+        OpenResultCommand.NotifyCanExecuteChanged(); OnPropertyChanged(nameof(IsOpeningSong)); OnPropertyChanged(nameof(OpenCaption));
         ToggleCommand.NotifyCanExecuteChanged(); NextCommand.NotifyCanExecuteChanged(); PreviousCommand.NotifyCanExecuteChanged();
         CloseCommand.NotifyCanExecuteChanged(); ApplyVolumeCommand.NotifyCanExecuteChanged(); RefreshCommand.NotifyCanExecuteChanged();
         ResetCommand.NotifyCanExecuteChanged(); CancelCommand.NotifyCanExecuteChanged();
@@ -275,20 +285,39 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
         if (!CanOpen) return Task.CompletedTask;
         return OpenSongAsync(SelectedSong!, SelectedMode.Mode);
     }
-    public Task OpenSongAsync(LouvorJaSong song, LouvorJaMode mode)
+    [RelayCommand(CanExecute = nameof(CanOpenResult))]
+    private Task OpenResultAsync(LouvorJaSong? song)
     {
-        if (_disposed || !IsConnected || IsWorking || IsSearching) return Task.CompletedTask;
-        if (mode == LouvorJaMode.Instrumental && !song.HasInstrumental) return Task.CompletedTask;
-        if (_playbackConflict?.Invoke() is { } conflict) { Message = conflict; return Task.CompletedTask; }
-        return RunAsync("Solicitando abertura no Louvor JA…", async token =>
+        if(!CanOpenResult(song))return Task.CompletedTask;
+        SelectedSong=song;
+        return OpenSongAsync(song!,SelectedMode.Mode);
+    }
+    public async Task OpenSongAsync(LouvorJaSong song, LouvorJaMode mode)
+    {
+        if (_disposed || !IsConnected || IsWorking || IsSearching) return;
+        if (mode == LouvorJaMode.Instrumental && !song.HasInstrumental) return;
+        if(Interlocked.CompareExchange(ref _songOpening,1,0)!=0)return;
+        NotifyCommands();
+        try
         {
+        if (_playbackConflict?.Invoke() is { } conflict) { Message = conflict; return; }
+        await RefreshAsync();
+        if(!IsConnected)return;
+        var before=State;
+        if(before is {Type:not "idle"} && ConfirmReplacement is not null && !ConfirmReplacement(before.Title,song.Name)) {Message="Troca cancelada; mídia atual preservada.";return;}
+        await RunAsync("Solicitando abertura no Louvor JA…", async token =>
+        {
+            if(ConfirmReplacement is not null && await _client.GetStateAsync(token)!=before){Message="A apresentação do Flute mudou. Confira o estado antes de abrir.";return;}
             await _client.OpenAsync(song.Id, mode, token);
             bool Opened(LouvorJaState state) => state.Type == "media" && state.Title == song.Name && (mode == LouvorJaMode.Silent || !state.IsPaused);
             State = await ObserveUntilAsync(Opened, token);
-            Message = Opened(State)
+            if(Opened(State)&&before?.Title!=song.Name)ConfirmedOpenSequence++;
+            Message = before?.Title==song.Name ? "O protocolo informa apenas título, não confirma ID ou modo. Confira no Flute a abertura solicitada." : Opened(State)
                 ? IsSimulation ? "Estado simulado de abertura observado. Nenhum áudio/projeção real foi iniciado." : "Música observada no Louvor JA. A projeção segue as configurações dele."
                 : "Comando recebido, mas a abertura não foi confirmada pelo estado.";
         });
+        }
+        finally {Volatile.Write(ref _songOpening,0);NotifyCommands();QueuePendingSearch();}
     }
     private Task ControlAsync(LouvorJaCommand command)
     {
@@ -297,6 +326,8 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
         var before = State!; var volume = RequestedVolume;
         return RunAsync("Enviando comando e conferindo estado…", async token =>
         {
+            var fresh=await _client.GetStateAsync(token);
+            if(fresh!=before){State=fresh;Message="O estado mudou. Confira os controles antes de repetir.";return;}
             bool Matches(LouvorJaState observed) => command switch
             {
                 LouvorJaCommand.TogglePlayback => observed.IsPaused != before.IsPaused,

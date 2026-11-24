@@ -1,5 +1,9 @@
 # Liturgia — experimento local
 
+> Registro histórico do protótipo `a89b9d7`. A candidata local atual o substitui
+> pela tela oficial; consulte o [guia da Liturgia](guia-liturgia.md). A evolução
+> ainda não foi publicada; as instruções abaixo descrevem somente o protótipo.
+
 Disponível no menu **Liturgia · teste local** somente em Debug. Não faz parte
 do instalador publicado e não requer modificar o Flute. A programação de vídeos
 da sessão continua separada.

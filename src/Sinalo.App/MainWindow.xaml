@@ -195,7 +195,7 @@
             Click="OpenSchedule_Click"
             ToolTip="Ver e organizar os vídeos adicionados à programação; não inicia reprodução automática"
             Margin="0,16,0,8" />
-          <Button x:Name="LiturgyExperimentButton" Content="Liturgia · teste local" Visibility="Collapsed"
+          <Button x:Name="LiturgyExperimentButton" Content="Liturgia" Click="LiturgyWorkspace_Click"
                   Style="{DynamicResource Button.Navigation}" Margin="0,0,0,8"/>
           <TextBlock Text="MINHAS CATEGORIAS" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,16,0,8"/>
           <ItemsControl x:Name="CustomCategoryNavigation" ItemsSource="{Binding CustomCategories, RelativeSource={RelativeSource AncestorType=Window}}">
@@ -732,6 +732,7 @@
       </TextBlock>
     </Grid>
     <ContentControl x:Name="LouvorJaWorkspaceHost" Grid.Row="2" Grid.Column="1" Visibility="{Binding IsLouvorJaWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+    <ContentControl x:Name="LiturgyWorkspaceHost" Grid.Row="2" Grid.Column="1" Visibility="{Binding IsLiturgyWorkspace, Converter={StaticResource BooleanToVisibilityConverter}}"/>
     <Border Grid.Row="3" Grid.ColumnSpan="2" Margin="0,8,0,0" Padding="8"
             Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
             BorderThickness="1" CornerRadius="8">

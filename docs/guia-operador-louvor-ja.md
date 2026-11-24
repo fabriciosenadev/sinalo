@@ -1,11 +1,26 @@
 # Louvor JA Flute pelo Sinalo — guia do operador
 
+> **Próxima entrega, candidata local não publicada:** a tela prioriza pesquisa e
+> controles fixos; configuração/diagnóstico são recolhíveis. A Liturgia também
+> pode acionar músicas vinculadas, sem criar outra sessão. Veja o
+> [guia da Liturgia](guia-liturgia.md) e os [cenários de aceite](validacao-liturgia-integrada.md).
+> Correção de 24/11: “abrir vídeo”, neste contexto, significa abrir a música e
+> sua projeção. Isso já usa o contrato musical existente; não exige alterar o
+> Flute. As instruções da versão 1.6.0 abaixo seguem como histórico
+> do fluxo já publicado.
+
 > Disponível a partir do Sinalo **1.6.0**, desativada por padrão. A integração é
 > exclusiva do **Louvor JA Flute**, projeto `louvorja/flute-app`, testado na versão
 > 2.0.2. Não é compatível com o Louvor JA legado. Neste guia, "Louvor JA" significa
 > a aplicação Flute.
 
 ## Antes de começar: habilitar no Sinalo
+
+Para testar o fluxo completo da candidata, siga o
+[roteiro de ponta a ponta para o operador](teste-operador-ponta-a-ponta.md).
+Na busca, o botão em cada resultado abre exatamente aquela música no modo
+escolhido; selecionar a linha continua sem tocar. Os controles fixos acompanham
+a música ativa, não outro resultado escolhido enquanto ela toca.
 
 1. Abra **Configurações > Integrações**.
 2. Marque **Habilitar integração com Louvor JA Flute** e clique **Salvar configurações**.

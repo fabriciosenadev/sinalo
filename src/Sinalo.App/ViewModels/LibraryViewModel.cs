@@ -64,6 +64,19 @@ public sealed partial class LibraryViewModel(ILibraryRepository repository, ILib
     }
     public Task<PlaybackResult> PlayMediaAsync(string id,PlaybackLaunchOptions output)=>playback.PlayAsync(id,output);
     public Task<LibraryMedia?> FindMediaAsync(string id)=>repository.FindAsync(id);
+    public async Task<bool> RevealMediaAsync(string id)
+    {
+        if(!await ResolvePendingChangesAsync())return false;
+        var found=await repository.FindAsync(id);
+        if(found is null){Message="O vídeo não está mais cadastrado na Biblioteca.";return false;}
+        Search="";Origin=Origins[0];CategoryFilter=CategoryFilters.FirstOrDefault(x=>x.Id=="*");IsImportTab=false;
+        for(var page=0;;page++)
+        {
+            var batch=await repository.QueryAsync(new LibraryQuery("",Origin.Value,Sort.Value,page));
+            if(batch.Items.Any(x=>x.Id==id)){_page=page;await RefreshAsync();Selected=Items.FirstOrDefault(x=>x.Id==id);DetailsOpen=true;Message="Filtros limpos para localizar o vídeo solicitado.";return Selected is not null;}
+            if((page+1)*50>=batch.Total){Message="A lista mudou. Tente localizar o vídeo novamente.";return false;}
+        }
+    }
     public async Task RemoveMediaAsync(string id)
     {
         await Task.Run(async()=>{var item=await repository.FindAsync(id);if(item is null)return;

@@ -71,6 +71,10 @@ public partial class MainWindow
                 playbackConflict: () => Playback?.Snapshot.IsActive == true
                     || (DataContext as HomeViewModel)?.IsPresentationOpen == true
                     || (DataContext as HomeViewModel)?.WorshipTimer.IsAudioPlaying == true
+                    || (DataContext as HomeViewModel)?.WorshipTimer.IsAudioPaused == true
+                    || (DataContext as HomeViewModel)?.Timer.IsRunning == true
+                    || (DataContext as HomeViewModel)?.WorshipTimer.IsRunning == true
+                    || (DataContext as HomeViewModel)?.Raffle.IsAnimating == true
                     ? "Encerre o vídeo, a apresentação ou o áudio do cronômetro no Sinalo antes de iniciar/retomar a música no Louvor JA Flute." : null);
             _louvorJaView = view;
             IntegrationNavigation.Visibility = Visibility.Visible;

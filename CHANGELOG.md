@@ -4,6 +4,21 @@ Este documento descreve mudanças percebidas por quem usa o Sinalo. Alterações
 internas de bibliotecas, testes e automação só aparecem quando tiverem impacto
 direto na instalação ou no uso do aplicativo.
 
+## Em desenvolvimento — ainda não publicado
+
+- Liturgia na navegação principal, com importação `.ja`, migração do roteiro
+  experimental e preservação dos vínculos entre execuções.
+- Editor para criar roteiro, incluir vídeos, músicas, notas, separadores e
+  ferramentas; remover só a ocorrência, sem apagar a mídia.
+- Cronômetros e sorteio operados pelo roteiro, com configuração explícita,
+  controles compartilhados e avanço manual que não inicia recursos.
+- Tela Flute com controles acessíveis, seleção separada da música ativa e
+  abertura diretamente pelo resultado, no modo escolhido, sem comandos duplicados.
+- Atalhos para reproduzir o vídeo por link concluído ou encontrá-lo na Biblioteca.
+- Candidata aguardando aceite instalado/igreja. A abertura musical usa o contrato
+  atual do Flute; “vídeo” era a referência do operador à música/projeção, não
+  um recurso MP4 separado. Não exige modificar o Flute.
+
 ## 1.6.0 - 02/11/2026
 
 ### Integração opcional com Louvor JA Flute

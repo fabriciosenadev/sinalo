@@ -14,6 +14,8 @@ public partial class LouvorJaIntegrationView : System.Windows.Controls.UserContr
     private Task? _disposal;
     private bool _startupRequested;
     private bool _disposed;
+    public bool ObserveFromLiturgy { get; set; }
+    public void RefreshObservation() { if(_session is not null)_session.ObserveContent=!_disposed&&(IsVisible||ObserveFromLiturgy); }
     public LouvorJaIntegrationViewModel Model { get; }
     public LouvorJaIntegrationView(bool useSimulator = false, Func<string?>? playbackConflict = null, ILouvorJaConfigurationStore? configurationStore = null,
         ILouvorJaProcessMonitor? processMonitor = null, ILouvorJaSession? session = null)
@@ -34,10 +36,11 @@ public partial class LouvorJaIntegrationView : System.Windows.Controls.UserContr
                 playbackConflict, action => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(action); });
             var configurationLoaded = false;
             Loaded += async (_, _) => { if (!_startupRequested && !configurationLoaded) { configurationLoaded = true; await Model.LoadConfigurationAsync(); } };
-            Unloaded += (_, _) => _session.ObserveContent = false;
-            IsVisibleChanged += (_, _) => _session.ObserveContent = !_disposed && IsVisible;
+            Unloaded += (_, _) => RefreshObservation();
+            IsVisibleChanged += (_, _) => RefreshObservation();
         }
         DataContext = Model;
+        Model.ConfirmReplacement=(current,next)=>UiDialog.Confirm(Window.GetWindow(this),"Trocar apresentação no Flute?",$"Encerrar/substituir “{current}” por “{next}”?","Substituir");
     }
     private void ChooseExecutable_Click(object sender, RoutedEventArgs e)
     {

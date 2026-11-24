@@ -79,7 +79,7 @@ public sealed class LouvorJaSessionTests
     {
         var process = new ProcessMonitor(); var client = new Client { FailFirst = 2 };
         await using var session = Create(process, client);
-        var states = new List<LouvorJaConnectionState>(); session.Changed += snapshot => states.Add(snapshot.Connection);
+        var states = new System.Collections.Concurrent.ConcurrentQueue<LouvorJaConnectionState>(); session.Changed += snapshot => states.Enqueue(snapshot.Connection);
         await session.StartAsync(Configuration);
         Assert.Contains(LouvorJaConnectionState.Waiting, states);
         Assert.Equal(LouvorJaConnectionState.Connected, session.Current.Connection);

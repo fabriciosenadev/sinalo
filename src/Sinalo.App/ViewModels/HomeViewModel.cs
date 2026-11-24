@@ -110,7 +110,7 @@ public sealed partial class HomeViewModel : ObservableObject
     public RaffleViewModel Raffle { get; }
     public WorshipTimerViewModel WorshipTimer { get; }
     public string ApplicationVersion => $"Versão {typeof(HomeViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"}";
-    public bool IsLibraryWorkspace => !IsTimerWorkspace && !IsRaffleWorkspace && !IsWorshipTimerWorkspace && !IsLinkedVideoWorkspace && !IsGeneralLibraryWorkspace && !IsLouvorJaWorkspace;
+    public bool IsLibraryWorkspace => !IsLiturgyWorkspace && !IsTimerWorkspace && !IsRaffleWorkspace && !IsWorshipTimerWorkspace && !IsLinkedVideoWorkspace && !IsGeneralLibraryWorkspace && !IsLouvorJaWorkspace;
     public bool CanQueueLinkedVideo => !IsInspectingLinkedVideo && _inspectedLinkedVideo is not null &&
         SelectedLinkedVideoFormat is not null && SelectedLinkedVideoDestination is not null &&
         ((SelectedLinkedVideoDestination.CategoryId is not null && MediaCategory.SourceFor(SelectedLinkedVideoDestination.CategoryId) is null && string.IsNullOrWhiteSpace(LinkedVideoDateText)) ||
@@ -271,13 +271,15 @@ public sealed partial class HomeViewModel : ObservableObject
         foreach (var entry in snapshot.Entries)
         {
             var pending = entry.State is SynchronizationQueueState.Waiting or SynchronizationQueueState.Running;
-            SynchronizationQueueItems.Add(new SynchronizationQueueCard(entry.SourceName, GetQueueStateLabel(entry.State), entry.Message, pending, entry.Diagnostic));
+            SynchronizationQueueItems.Add(new SynchronizationQueueCard(entry.SourceName, GetQueueStateLabel(entry.State), entry.Message, pending, entry.Diagnostic,entry.State==SynchronizationQueueState.Completed?entry.MediaId:null));
         }
 
         OnPropertyChanged(nameof(HasSynchronizationQueueItems));
         OnPropertyChanged(nameof(DownloadsLabel));
 
         var active = snapshot.Entries.FirstOrDefault(entry => entry.State == SynchronizationQueueState.Running);
+        var readyLink=snapshot.Entries.LastOrDefault(x=>x.IsManualLink&&x.State==SynchronizationQueueState.Completed&&x.MediaId is not null);
+        if(readyLink is not null)SetLinkedResult(readyLink.MediaId!,readyLink.SourceName);
         if (active is not null)
         {
             IsBusy = true;
@@ -459,7 +461,8 @@ public sealed partial class ScheduleCard(string id, string title, string sourceN
     [ObservableProperty] private bool canMoveDown;
 }
 public sealed record PlaybackScreenOption(string Label, int ScreenNumber, bool IsPrimary = false, string MonitorKey = "");
-public sealed record SynchronizationQueueCard(string SourceName, string State, string Details, bool IsPending, SynchronizationDiagnostic? Diagnostic = null)
+public sealed record SynchronizationQueueCard(string SourceName, string State, string Details, bool IsPending, SynchronizationDiagnostic? Diagnostic = null, string? MediaId = null)
 {
     public bool HasDiagnostic => Diagnostic is not null;
+    public bool HasMedia => MediaId is not null;
 }

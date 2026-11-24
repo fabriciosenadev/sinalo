@@ -74,6 +74,10 @@
                 Tag="{Binding Diagnostic}"
                 Click="Diagnostic_Click"
                 Visibility="{Binding HasDiagnostic, Converter={StaticResource BooleanToVisibilityConverter}}" />
+              <WrapPanel Visibility="{Binding HasMedia, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Button Content="Reproduzir agora" Tag="{Binding MediaId}" Click="Play_Click"/>
+                <Button Content="Ver na biblioteca" Tag="{Binding MediaId}" Click="Library_Click"/>
+              </WrapPanel>
             </StackPanel>
           </Border>
         </DataTemplate>

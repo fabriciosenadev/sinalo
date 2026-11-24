@@ -1,0 +1,52 @@
+<UserControl x:Class="Sinalo.App.Views.LiturgyView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Sinalo.App.Views" Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.TextPrimary}">
+ <UserControl.Resources><BooleanToVisibilityConverter x:Key="Visible"/></UserControl.Resources>
+ <Grid Margin="0,0,8,0">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel><TextBlock Text="Liturgia" Style="{DynamicResource Text.Heading}"/><TextBlock Text="Prepare o roteiro e opere cada recurso quando desejar. Nada começa ao selecionar ou avançar." TextWrapping="Wrap" Margin="0,4,0,12"/></StackPanel>
+  <WrapPanel Grid.Row="1" IsEnabled="{Binding CanWrite}">
+   <Button Content="Novo roteiro" Tag="new" Click="Action_Click"/><Button Content="Importar .ja…" Tag="import" Click="Action_Click"/>
+   <TextBlock Text="Dia" VerticalAlignment="Center" Margin="12,0,6,0"/><ComboBox x:Name="DaySelector" ItemsSource="{Binding Days}" Width="130" SelectionChanged="Day_Changed"/>
+  </WrapPanel>
+  <TabControl Grid.Row="2" Margin="0,12,0,0">
+   <TabItem Header="Roteiro"><Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <ListBox x:Name="ItemList" ItemsSource="{Binding Items}" IsEnabled="{Binding CanWrite}" SelectionChanged="Item_Changed" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MinHeight="90">
+     <ListBox.Style><Style TargetType="ListBox"><Style.Triggers><DataTrigger Binding="{Binding IsEditing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
+     <ListBox.ItemTemplate><DataTemplate><Border Padding="10" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1"><StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Availability}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}"/></StackPanel></Border></DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+    <WrapPanel Grid.Row="1" Margin="0,8,0,0" IsEnabled="{Binding CanWrite}">
+     <WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><DataTrigger Binding="{Binding IsEditing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></WrapPanel.Style>
+     <Button Content="Adicionar item" Tag="add" Click="Action_Click"/><Button Content="Editar / vincular" Tag="edit" Click="Action_Click"/><Button Content="Subir" Tag="up" Click="Action_Click"/><Button Content="Descer" Tag="down" Click="Action_Click"/><Button Content="Remover item" Tag="remove" Click="Action_Click"/>
+     <Button Content="Usar como atual" Tag="current" Click="Action_Click"/><Button Content="Reproduzir / abrir ferramenta" Tag="execute" Click="Action_Click" Style="{DynamicResource Button.Primary}"/>
+    </WrapPanel>
+    <Border Grid.Row="0" Grid.RowSpan="3" Visibility="{Binding IsEditing, Converter={StaticResource Visible}}" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" Padding="12" Margin="0,8,0,0">
+     <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0"><StackPanel>
+       <TextBlock Text="Tipo do item"/><ComboBox ItemsSource="{Binding EditKinds}" SelectedItem="{Binding SelectedKind}" IsEnabled="{Binding CanChooseKind}"/>
+       <TextBlock Text="Título no roteiro" Margin="0,8,0,4"/><TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="2048"/>
+       <TextBlock Text="Anotação / observação (texto simples)" Margin="0,8,0,4"/><TextBox Text="{Binding Observation, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="65" MaxLength="2048"/>
+       <StackPanel Visibility="{Binding IsVideo, Converter={StaticResource Visible}}"><Button Content="Carregar vídeos da Biblioteca" Tag="videos" Click="Action_Click" HorizontalAlignment="Left"/><ComboBox ItemsSource="{Binding Videos}" SelectedItem="{Binding SelectedVideo}" DisplayMemberPath="Name"/><TextBlock Text="O arquivo será validado ao reproduzir. Remover do roteiro não apaga o vídeo." TextWrapping="Wrap"/></StackPanel>
+       <StackPanel Visibility="{Binding IsSong, Converter={StaticResource Visible}}"><TextBlock Text="Pesquisar música no Flute conectado"/><DockPanel><Button DockPanel.Dock="Right" Content="Buscar" Tag="search" Click="Action_Click"/><TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"/></DockPanel><ComboBox ItemsSource="{Binding Songs}" SelectedItem="{Binding SelectedSong}" DisplayMemberPath="Name"/></StackPanel>
+       <StackPanel Visibility="{Binding IsTool, Converter={StaticResource Visible}}">
+        <TextBlock Text="Configuração preparada — só será aplicada por comando explícito" FontWeight="SemiBold" Margin="0,12,0,4"/>
+        <WrapPanel Visibility="{Binding IsTimer, Converter={StaticResource Visible}}"><CheckBox Content="Cronômetro regressivo" IsChecked="{Binding CountDown}" Margin="0,0,12,0"/><ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding DisplayFormat}" Width="160"/></WrapPanel>
+        <StackPanel><TextBlock Text="Duração em minutos (cronômetros)"/><TextBox Text="{Binding Minutes}" Width="70" HorizontalAlignment="Left"/></StackPanel>
+        <StackPanel Visibility="{Binding IsWorship, Converter={StaticResource Visible}}">
+         <WrapPanel Margin="0,8,0,0"><CheckBox Content="Culto: usar hora de término" IsChecked="{Binding UseTargetTime}"/><TextBox Text="{Binding TargetTime}" Width="80" Margin="8,0"/><CheckBox Content="Parar no zero" IsChecked="{Binding StopAtZero}"/></WrapPanel>
+         <WrapPanel Margin="0,8,0,0"><CheckBox Content="Áudio de abertura" IsChecked="{Binding Opening}"/><CheckBox Content="Aviso 5 min" IsChecked="{Binding FiveMinutes}" Margin="8,0"/><CheckBox Content="Aviso 1 min" IsChecked="{Binding OneMinute}"/></WrapPanel>
+         <TextBlock Text="Volume dos avisos (0–100)"/><Slider Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Volume}"/>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsRaffle, Converter={StaticResource Visible}}"><TextBlock Text="Segundos de animação. Participantes são os da sessão atual e não são salvos no roteiro." TextWrapping="Wrap"/><TextBox Text="{Binding AnimationSeconds}" Width="80" HorizontalAlignment="Left"/></StackPanel>
+       </StackPanel>
+      </StackPanel></ScrollViewer>
+      <WrapPanel Grid.Row="1" Margin="0,12,0,0" IsEnabled="{Binding CanWrite}"><Button Content="Salvar item" Tag="save" Click="Action_Click" Style="{DynamicResource Button.Primary}"/><Button Content="Cancelar edição" Tag="cancel" Click="Action_Click"/></WrapPanel>
+     </Grid>
+    </Border>
+   </Grid></TabItem>
+   <TabItem x:Name="OperationTab" Header="Em operação"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <StackPanel><TextBlock x:Name="OperationState" Text="Abra uma ferramenta pelo roteiro para exibir seus controles aqui. O player de vídeo continua no painel global." TextWrapping="Wrap" Margin="0,8,0,8"/><TextBlock x:Name="LiveState" TextWrapping="Wrap"/><WrapPanel><Button Content="Aplicar configuração do item aberto" Tag="preset" Click="Action_Click"/><Button Content="Encerrar música no Flute" Tag="stopSong" Click="Action_Click"/><Button Content="Encerrar vídeo" Tag="stopVideo" Click="Action_Click"/></WrapPanel><local:FlutePlaybackControls x:Name="FluteControls" Visibility="Collapsed"/></StackPanel>
+    <ContentControl Grid.Row="1" x:Name="ToolHost"/>
+   </Grid></TabItem>
+  </TabControl>
+  <StackPanel Grid.Row="3" Margin="0,8,0,0"><ScrollViewer MaxHeight="70" VerticalScrollBarVisibility="Auto"><StackPanel><TextBlock Text="{Binding Selected.Detail}" TextWrapping="Wrap"/><TextBlock Text="{Binding Selected.Observation}" TextWrapping="Wrap"/></StackPanel></ScrollViewer><WrapPanel><Button Content="Anterior item" Tag="previous" Click="Action_Click"/><Button Content="Próximo item" Tag="next" Click="Action_Click"/><TextBlock Text="{Binding CurrentLabel, StringFormat='Atual: {0}'}" VerticalAlignment="Center" Margin="8,0"/><TextBlock Text="{Binding NextLabel, StringFormat='Próximo: {0}'}" VerticalAlignment="Center"/></WrapPanel><ProgressBar Height="3" IsIndeterminate="True" Visibility="{Binding IsBusy, Converter={StaticResource Visible}}"/><TextBlock Text="{Binding Message}" TextWrapping="Wrap"/></StackPanel>
+ </Grid>
+</UserControl>

@@ -336,7 +336,7 @@ O Sinalo so marca um item como offline depois de validar um arquivo local comple
 
 ## Experiência integrada
 
-### Integração opcional com Louvor JA Flute — candidato em validação
+### Integração opcional com Louvor JA Flute — publicada na 1.6.0
 
 Exclusiva do projeto `louvorja/flute-app`, não do Louvor JA legado. A preferência
 `Enabled` em `louvor-ja-integration.json` é false por padrão, inclusive no JSON
@@ -351,6 +351,20 @@ cancela buscas/conexão, oculta o menu e sai do workspace se aberto, preservando
 o processo externo e sua música. Nenhum código do projeto externo foi copiado.
 O runtime real está em Debug e Release; o simulador não é oferecido no menu.
 Ver guia e relatório em `docs/experimento-louvor-ja.md` antes da publicação.
+
+### Liturgia e operação integrada — candidata local não publicada
+
+`ILiturgyStore` e `LiturgyEditor` separam importação/persistência das Views.
+`LocalLiturgyStore` grava envelope de schema 1 em `data/liturgia.json` por troca
+atômica e backup, migrando `liturgia-experimento.json` somente quando não há
+definitivo. Ocorrências têm IDs próprios e presets tipados; execução é transitória.
+`LiturgyViewModel` controla editor e rascunho, e `LiturgyActionDispatcher` encaminha
+ações explícitas aos adaptadores do shell, sem fila automática. Views de ferramenta
+usam as mesmas sessões do HomeViewModel; nenhuma é recriada ao trocar seleção.
+O monitor e o player local são compartilhados; música é executada pelo Flute.
+Downloads publicam ID opcional de mídia no completion/snapshot. Atalhos consultam
+o cadastro atual e a Biblioteca limpa filtros/localiza página por ID, nunca título.
+Ver `docs/guia-liturgia.md` e relatório de validação antes de publicar a candidata.
 
 ### Fonte secundária do Minuto de Saúde — entrega 1.5.0
 

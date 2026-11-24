@@ -77,15 +77,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         InitializeWorkspaceUi();
         InitializeLouvorJaIntegration();
-#if DEBUG
-        LiturgyExperimentButton.Visibility = Visibility.Visible;
-        LiturgyExperimentButton.Click += (_, _) => new LiturgyExperimentWindow(this).ShowDialog();
-#endif
+        InitializeLiturgy();
         SourceInitialized += (_, _) => SystemThemeService.ApplyTitleBar(this, SystemThemeService.IsWindowsDarkTheme());
         _timerRefresh.Tick += TimerRefresh_Tick;
         _updateCheckTimer.Tick += PeriodicUpdateCheck_Tick;
         Loaded += (_, _) => _timerRefresh.Start();
-        Closing += (_, _) => SynchronizationQueue?.CancelAll();
+        Closing += (_, args) => {if(!args.Cancel)SynchronizationQueue?.CancelAll();};
         Closed += (_, _) =>
         {
             Library?.CancelImport();
@@ -166,6 +163,7 @@ public partial class MainWindow : Window
     internal async void InstallUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (_downloadedUpdate is null || UpdateInstallerLauncher is null || (DataContext as HomeViewModel)?.IsInstallingUpdate == true) return;
+        if(!await CanLeaveLibraryAsync())return;
         if (DataContext is HomeViewModel installing) { installing.IsInstallingUpdate = true; installing.IsUpdateReady = false; }
         try
         {
@@ -302,7 +300,7 @@ public partial class MainWindow : Window
                 await Categories.ValidateDestinationAsync(selected.EffectiveCategoryId);
                 if(await Categories.FindLinkedAsync(selected.Video.Id,selected.EffectiveCategoryId) is { } found)
                 {
-                    if(found.CanPlay){viewModel.LinkedVideoStatus="Este vídeo já está pronto na categoria escolhida.";return;}
+                    if(found.CanPlay){viewModel.SetLinkedResult(found.Id,found.Name);viewModel.LinkedVideoStatus="Este vídeo já está pronto na categoria escolhida.";return;}
                     selected=selected with {ExistingMediaId=found.Id,LibraryStorage=found.IsImported,Destination=found.Source??selected.Destination};
                 }
             }
@@ -311,6 +309,7 @@ public partial class MainWindow : Window
             {
                 viewModel.OperationMessage = "Este vídeo já está pronto offline no programa escolhido.";
                 viewModel.LinkedVideoStatus = viewModel.OperationMessage;
+                viewModel.SetLinkedResult(existing.Id,existing.Title);
                 return;
             }
             var configuration = (await ConfigurationService.LoadSourcesAsync()).Single(item => item.Source == selected.Destination);
@@ -386,13 +385,17 @@ public partial class MainWindow : Window
                 $"{linked.Video.Title}: {update.Stage}", update.Percentage, GetSynchronizationStage(update.Stage))));
             var downloaded = await new LinkedVideoExecutionService(LinkedVideoService, ContentCatalog, Categories, ChannelVideos, HealthYouTubeConfiguration)
                 .ExecuteAsync(linked, progress, cancellationToken);
-            if (downloaded is null) return new SynchronizationQueueCompletion(0);
+            var published = Categories is null ? null : linked.ChannelApproval is null
+                ? await Categories.FindLinkedAsync(linked.Video.Id,linked.EffectiveCategoryId,cancellationToken)
+                : await Categories.FindLinkedAnywhereAsync(linked.Video.Id,cancellationToken);
+            var publishedId=published?.Id ?? downloaded?.Id;
+            if (downloaded is null) return new SynchronizationQueueCompletion(0,publishedId);
             _ = Dispatcher.BeginInvoke(async () =>
             {
                 if(!linked.IsCustomDestination && !linked.LibraryStorage)(DataContext as HomeViewModel)?.MarkItemAsReady(downloaded);
                 if(Categories is not null)await RefreshCategoriesAsync();else if(Library is not null)await Library.RefreshAsync();
             });
-            return new SynchronizationQueueCompletion(1);
+            return new SynchronizationQueueCompletion(1,publishedId);
         }
         queueProgress.Report(new SynchronizationQueueProgress("Consultando o site oficial...", Stage: SynchronizationStage.Discovery));
         var discovered = await DiscoveryService.RefreshAsync(request.Configuration, cancellationToken);
@@ -548,7 +551,12 @@ public partial class MainWindow : Window
     private async void TimerWorkspace_Click(object sender, RoutedEventArgs e) { if (await CanLeaveLibraryAsync()) (DataContext as HomeViewModel)?.SelectTimerWorkspace(); }
     private async void WorshipTimerWorkspace_Click(object sender, RoutedEventArgs e) { if (await CanLeaveLibraryAsync()) (DataContext as HomeViewModel)?.SelectWorshipTimerWorkspace(); }
     private async void RaffleWorkspace_Click(object sender, RoutedEventArgs e) { if (await CanLeaveLibraryAsync()) (DataContext as HomeViewModel)?.SelectRaffleWorkspace(); }
-    private async Task<bool> CanLeaveLibraryAsync() => DataContext is not HomeViewModel { IsGeneralLibraryWorkspace: true } || Library is null || await Library.ResolvePendingChangesAsync();
+    private async Task<bool> CanLeaveLibraryAsync()
+    {
+        if(_liturgyView?.Model.IsBusy==true){_liturgyView.Model.Message="Aguarde a operação da Liturgia terminar antes de navegar ou atualizar.";return false;}
+        if (_liturgyView is not null && !await _liturgyView.Model.ResolvePendingAsync()) return false;
+        return DataContext is not HomeViewModel { IsGeneralLibraryWorkspace: true } || Library is null || await Library.ResolvePendingChangesAsync();
+    }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal async void RaffleAction_Click(object sender, RoutedEventArgs e)
@@ -558,7 +566,7 @@ public partial class MainWindow : Window
         {
             if (action == "name") viewModel.Raffle.AddName();
             else if (action == "range") viewModel.Raffle.AddRange();
-            else if (action == "start") { viewModel.Raffle.Start(); if (RaffleConfigurationService is not null) await RaffleConfigurationService.SaveAsync(viewModel.Raffle.Configuration); }
+            else if (action == "start") { if(!await CanUseToolAsync("raffle"))return;viewModel.Raffle.Start();MarkLiturgyToolStarted("raffle",sender); if (RaffleConfigurationService is not null) await RaffleConfigurationService.SaveAsync(viewModel.Raffle.Configuration); }
             else if (action == "display") viewModel.Raffle.ResetDisplay();
             else if (action == "restart" && UiDialog.Confirm(this, "Reiniciar sorteio?", "Todos os participantes voltarão a estar disponíveis.", "Reiniciar")) viewModel.Raffle.Restart();
             else if (action == "clear" && UiDialog.Confirm(this, "Remover participantes?", "Todos os participantes e o resultado serão removidos.", "Remover")) viewModel.Raffle.Clear();
@@ -686,6 +694,8 @@ public partial class MainWindow : Window
         if (DataContext is not HomeViewModel viewModel) return;
         viewModel.Timer.Refresh();
         PlayWorshipTimerCues(viewModel.WorshipTimer.Refresh());
+        if(_louvorJaView is not null){_louvorJaView.ObserveFromLiturgy=viewModel.IsLiturgyWorkspace;_louvorJaView.RefreshObservation();}
+        if(viewModel.IsLiturgyWorkspace)RefreshLiturgyOperation(viewModel);
         if (viewModel.Raffle.IsAnimating)
         {
             viewModel.Raffle.Tick();
@@ -706,7 +716,9 @@ public partial class MainWindow : Window
         try
         {
             if (!viewModel.Timer.IsRunning) _ = viewModel.Timer.Configuration;
+            if (!viewModel.Timer.IsRunning&&!await CanUseToolAsync("timer"))return;
             viewModel.Timer.StartOrPause();
+            if(viewModel.Timer.IsRunning)MarkLiturgyToolStarted("timer",sender);
             viewModel.OperationMessage = viewModel.Timer.StateLabel;
             await SaveTimerConfigurationAsync(viewModel.Timer);
         }
@@ -722,7 +734,9 @@ public partial class MainWindow : Window
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal async void TimerConfiguration_Changed(object sender, RoutedEventArgs e)
     {
+        if(sender is FrameworkElement {IsLoaded:false})return;
         if (DataContext is not HomeViewModel viewModel) return;
+        if(viewModel.Timer.IsRunning){viewModel.OperationMessage="Pare o cronômetro antes de alterar sua configuração.";return;}
         try
         {
             viewModel.Timer.ApplyConfiguration();
@@ -754,6 +768,7 @@ public partial class MainWindow : Window
             viewModel.OperationMessage = "A tela selecionada não está disponível. Verifique a conexão do monitor.";
             return;
         }
+        if(!await CanUseToolAsync("timer"))return;
         var result = await PresentationOutputService.ShowAsync(CreateTimerScene(viewModel.Timer), output);
         _presentationSceneKind = "timer";
         viewModel.IsPresentationOpen = result.Succeeded;
@@ -782,13 +797,15 @@ public partial class MainWindow : Window
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    internal void WorshipTimerStartStop_Click(object sender, RoutedEventArgs e)
+    internal async void WorshipTimerStartStop_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not HomeViewModel viewModel) return;
         try
         {
             var wasRunning = viewModel.WorshipTimer.IsRunning;
+            if(!wasRunning&&!await CanUseToolAsync("worship"))return;
             PlayWorshipTimerCues(viewModel.WorshipTimer.StartOrStop());
+            if(viewModel.WorshipTimer.IsRunning)MarkLiturgyToolStarted("worship",sender);
             if (wasRunning) WorshipTimerAudioPlayer?.Stop();
             viewModel.OperationMessage = viewModel.WorshipTimer.StateLabel;
             _ = SaveWorshipTimerConfigurationAsync(viewModel.WorshipTimer);
@@ -815,16 +832,18 @@ public partial class MainWindow : Window
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    internal void PlayWorshipTimerAudio_Click(object sender, RoutedEventArgs e)
+    internal async void PlayWorshipTimerAudio_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not HomeViewModel viewModel) return;
+        if(!await CanUseToolAsync("worship"))return;
         viewModel.WorshipTimer.PlaySelectedAudio();
         _ = SaveWorshipTimerConfigurationAsync(viewModel.WorshipTimer);
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    internal void PauseResumeWorshipTimerAudio_Click(object sender, RoutedEventArgs e)
+    internal async void PauseResumeWorshipTimerAudio_Click(object sender, RoutedEventArgs e)
     {
+        if(DataContext is HomeViewModel home&&home.WorshipTimer.IsAudioPaused&&!await CanUseToolAsync("worship"))return;
         (DataContext as HomeViewModel)?.WorshipTimer.PauseOrResumeAudio();
     }
 
@@ -837,6 +856,7 @@ public partial class MainWindow : Window
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal async void WorshipTimerConfiguration_Changed(object sender, RoutedEventArgs e)
     {
+        if(sender is FrameworkElement {IsLoaded:false})return;
         if (DataContext is not HomeViewModel viewModel) return;
         try
         {
@@ -860,6 +880,7 @@ public partial class MainWindow : Window
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal async void WorshipTimerAudioConfiguration_Changed(object sender, RoutedEventArgs e)
     {
+        if(sender is FrameworkElement {IsLoaded:false})return;
         if (DataContext is HomeViewModel viewModel) await SaveWorshipTimerConfigurationAsync(viewModel.WorshipTimer);
     }
 
@@ -883,6 +904,7 @@ public partial class MainWindow : Window
             viewModel.OperationMessage = "A tela selecionada não está disponível. Verifique a conexão do monitor.";
             return;
         }
+        if(!await CanUseToolAsync("worship"))return;
         var result = await PresentationOutputService.ShowAsync(CreateWorshipTimerScene(viewModel.WorshipTimer), output);
         _presentationSceneKind = "worship";
         viewModel.IsPresentationOpen = result.Succeeded;
@@ -1015,6 +1037,7 @@ public partial class MainWindow : Window
 
     private async void GeneralLibrary_Click(object sender, RoutedEventArgs e)
     {
+        if(!await CanLeaveLibraryAsync())return;
         if(DataContext is HomeViewModel home)home.GeneralLibraryTitle="Biblioteca de vídeos";
         if(Library is not null){if(!await Library.ResolvePendingChangesAsync())return;Library.CategoryFilter=Library.CategoryFilters.FirstOrDefault(x=>x.Id=="*");Library.ImportCategory=Library.CategoryOptions.FirstOrDefault(x=>x.Id==Sinalo.Domain.MediaCategory.Uncategorized);}
         (DataContext as HomeViewModel)?.SelectGeneralLibraryWorkspace();

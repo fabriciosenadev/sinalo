@@ -20,7 +20,7 @@ public sealed record SynchronizationQueueRequest(SourceConfiguration Configurati
     public string DisplayName => LinkedVideo is null ? Configuration.DisplayName : $"{LinkedVideo.Video.Title} · {LinkedVideo.CategoryName ?? Configuration.DisplayName}";
 }
 public sealed record SynchronizationQueueProgress(string Message, double? Percentage = null, SynchronizationStage Stage = SynchronizationStage.Discovery);
-public sealed record SynchronizationQueueCompletion(int ReadyItems);
+public sealed record SynchronizationQueueCompletion(int ReadyItems, string? MediaId = null);
 public sealed record SynchronizationQueueEntry(
     ContentSource Source,
     string SourceName,
@@ -28,7 +28,7 @@ public sealed record SynchronizationQueueEntry(
     string Message,
     double? Percentage,
     int ReadyItems = 0,
-    SynchronizationDiagnostic? Diagnostic = null);
+    SynchronizationDiagnostic? Diagnostic = null, string? MediaId = null, string? RequestKey = null, bool IsManualLink = false);
 public sealed record SynchronizationQueueSnapshot(bool IsProcessing, IReadOnlyList<SynchronizationQueueEntry> Entries);
 public sealed record SynchronizationQueueEnqueueResult(bool Added, string Message);
 
@@ -128,6 +128,7 @@ public sealed class SynchronizationQueue(
                 {
                     job.State = SynchronizationQueueState.Completed;
                     job.ReadyItems = completion.ReadyItems;
+                    job.MediaId = completion.MediaId;
                     job.Percentage = 100;
                     job.Message = completion.ReadyItems > 0
                         ? $"{completion.ReadyItems} vídeo(s) disponíveis offline."
@@ -207,7 +208,7 @@ public sealed class SynchronizationQueue(
         job.Message,
         job.Percentage,
         job.ReadyItems,
-        job.Diagnostic)).ToArray());
+        job.Diagnostic,job.MediaId,job.Request.Key,job.Request.LinkedVideo is {ChannelApproval:null})).ToArray());
 
     private static TaskCompletionSource CompletedSource()
     {
@@ -223,6 +224,7 @@ public sealed class SynchronizationQueue(
         public string Message { get; set; } = "Aguardando na fila.";
         public double? Percentage { get; set; }
         public int ReadyItems { get; set; }
+        public string? MediaId { get; set; }
         public SynchronizationStage Stage { get; set; } = SynchronizationStage.Discovery;
         public SynchronizationDiagnostic? Diagnostic { get; set; }
     }

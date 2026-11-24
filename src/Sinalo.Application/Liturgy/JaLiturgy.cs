@@ -1,9 +1,24 @@
 namespace Sinalo.Application.Liturgy;
 
-public enum LiturgyKind { Note, Video, Song, Other }
-public sealed record LiturgyItem(string Title, string Detail, LiturgyKind Kind, string? LibraryId = null, int? SongId = null, string? SongName = null);
-public sealed record LiturgyDay(string Name, List<LiturgyItem> Items);
-public sealed record JaLiturgy(List<LiturgyDay> Days);
+public enum LiturgyKind { Note, Video, Song, Other, Separator, Timer, WorshipTimer, Raffle }
+public sealed record LiturgyItem(string Title, string Detail, LiturgyKind Kind, string? LibraryId = null, int? SongId = null, string? SongName = null)
+{
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+    public string Observation { get; init; } = "";
+    public LiturgyPreset Preset { get; init; } = new();
+    public string KindLabel => Kind switch { LiturgyKind.Video => "Vídeo da Biblioteca", LiturgyKind.Song => "Música no Flute", LiturgyKind.Note => "Anotação", LiturgyKind.Separator => "Separador", LiturgyKind.Timer => "Cronômetro", LiturgyKind.WorshipTimer => "Cronômetro de Culto", LiturgyKind.Raffle => "Sorteio", _ => "Referência não executável" };
+    public string Availability => Kind switch { LiturgyKind.Video => LibraryId is null ? "Vincule um vídeo" : "Vínculo salvo · validar arquivo ao reproduzir", LiturgyKind.Song => SongId is null ? "Vincule uma música" : "Vínculo salvo · requer Flute conectado", _ => KindLabel };
+}
+public sealed record LiturgyPreset(bool CountDown = true, int Minutes = 5, string Format = "hh:mm:ss", bool UseTargetTime = false,
+    string TargetTime = "12:00", bool StopAtZero = true, bool Opening = true, bool FiveMinutes = true, bool OneMinute = true, int Volume = 70, int AnimationSeconds = 3);
+public sealed record LiturgyDay(string Name, List<LiturgyItem> Items)
+{
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+}
+public sealed record JaLiturgy(List<LiturgyDay> Days)
+{
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+}
 
 public static class JaLiturgyParser
 {
@@ -58,5 +73,5 @@ public static class JaLiturgyParser
         return result;
     }
 
-    private static string Display(string text) => text.Length <= 2048 ? text : text[..2048] + "…";
+    private static string Display(string text) => text.Length <= 2048 ? text : throw new FormatException("Um campo da liturgia excede 2.048 caracteres. O arquivo original foi preservado.");
 }

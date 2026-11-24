@@ -108,6 +108,19 @@ Importados não passam a ter limpeza de fonte só porque foram alocados num prog
 
 ## Sessão de reprodução
 
+### Liturgia — candidata local, não publicada
+
+- Roteiro de um perfil contém dias e ocorrências com IDs próprios. Repetir mídia
+  não duplica seu arquivo; remover ocorrência não apaga o cadastro ou a mídia.
+- Tipos: vídeo da Biblioteca, música confirmada no Flute, anotação, separador,
+  cronômetro, cronômetro de culto, sorteio e referência não executável.
+- Preset é preparação, não execução. Atual/próximo são marcadores manuais, não
+  comandos; selecionar, salvar, avançar, importar e reabrir não iniciam recursos.
+- O sorteio compartilha participantes da sessão; não os salva no roteiro.
+  Vídeos vinculados seguem a política de limpeza/fixação da Biblioteca.
+- Definitivo versionado prevalece sobre experimental. Dados inválidos/futuros
+  são preservados e bloqueiam gravação, não substituídos por roteiro vazio.
+
 - Carregamento, reprodução e pausa mantêm a atividade que suspende downloads.
   Parada, término e falha liberam essa atividade; substituir um vídeo não cria
   uma liberação transitória entre os arquivos.

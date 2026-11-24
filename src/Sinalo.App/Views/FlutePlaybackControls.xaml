@@ -1,0 +1,11 @@
+<UserControl x:Class="Sinalo.App.Views.FlutePlaybackControls" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,8,0,0">
+  <StackPanel>
+   <TextBlock Text="Em execução no Louvor JA Flute" FontWeight="SemiBold"/>
+   <TextBlock Text="{Binding PresentationTitle}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"/>
+   <TextBlock Text="{Binding StateLabel}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+   <WrapPanel><Button Content="{Binding ToggleCaption}" Command="{Binding ToggleCommand}"/><Button Content="Encerrar música" Command="{Binding CloseCommand}"/><Button Content="Slide anterior" Command="{Binding PreviousCommand}"/><Button Content="Próximo slide" Command="{Binding NextCommand}"/><Button Content="Conferir estado" Command="{Binding RefreshCommand}"/></WrapPanel>
+   <DockPanel Margin="0,4,0,0"><Button Content="Aplicar volume" Command="{Binding ApplyVolumeCommand}" DockPanel.Dock="Right"/><TextBlock Text="Volume solicitado" VerticalAlignment="Center" Margin="0,0,8,0"/><Slider Value="{Binding RequestedVolume}" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanControl}"/></DockPanel>
+  </StackPanel>
+ </Border>
+</UserControl>

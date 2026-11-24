@@ -7,17 +7,17 @@
   </Style>
  </UserControl.Resources>
  <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Margin="0,0,0,16">
    <TextBlock Text="{Binding PageTitle}" Style="{DynamicResource Text.Heading}"/>
+   <WrapPanel><TextBlock Text="{Binding ConnectionLabel}" VerticalAlignment="Center" Margin="0,0,12,0"/><Button Content="Abrir Louvor JA Flute" Command="{Binding LaunchCommand}"/><Button Content="Reconectar" Command="{Binding ConnectCommand}"/></WrapPanel>
    <Border Style="{StaticResource Panel}" BorderBrush="{DynamicResource Brush.Accent}" Margin="0,12,0,0">
     <TextBlock Text="{Binding SafetyNotice}" TextWrapping="Wrap" FontWeight="SemiBold"/>
    </Border>
   </StackPanel>
   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
    <StackPanel>
-    <Border Style="{StaticResource Panel}"><StackPanel>
-     <TextBlock Text="1. Conexão" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+    <Expander Header="Configuração da conexão" IsExpanded="{Binding ShowConnectionSettings}" Margin="0,0,0,12"><Border Style="{StaticResource Panel}"><StackPanel>
      <StackPanel Visibility="{Binding IsReal, Converter={StaticResource BoolVisibility}}">
       <TextBlock Text="Executável do Louvor JA" Margin="0,0,0,4"/>
       <DockPanel><Button DockPanel.Dock="Right" Content="Escolher executável…" Click="ChooseExecutable_Click" IsEnabled="{Binding CanConnect}" Margin="8,0,0,0"/>
@@ -41,7 +41,7 @@
      <WrapPanel><Button x:Name="ConnectButton" Content="{Binding ConnectCaption}" Command="{Binding ConnectCommand}" Style="{DynamicResource Button.Primary}"/>
       <Button Content="Desconectar" Command="{Binding DisconnectCommand}" Visibility="{Binding IsReal, Converter={StaticResource BoolVisibility}}"/>
       <Button Content="Reiniciar cenário" Command="{Binding ResetCommand}" Visibility="{Binding IsSimulation, Converter={StaticResource BoolVisibility}}"/><Button Content="Cancelar espera" Command="{Binding CancelCommand}"/></WrapPanel>
-    </StackPanel></Border>
+    </StackPanel></Border></Expander>
     <Border Style="{StaticResource Panel}"><StackPanel>
      <TextBlock Text="2. Catálogo de músicas" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
      <TextBlock Text="Pesquisar por nome, número do hino ou trecho da letra" TextWrapping="Wrap" Margin="0,0,0,4"/>
@@ -58,37 +58,28 @@
         <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Selection}"/><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/></Trigger></ControlTemplate.Triggers>
        </ControlTemplate></Setter.Value></Setter>
       </Style></ListBox.ItemContainerStyle>
-      <ListBox.ItemTemplate><DataTemplate><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Artist}" Foreground="{DynamicResource Brush.TextSecondary}"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+      <ListBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Artist}" Foreground="{DynamicResource Brush.TextSecondary}"/></StackPanel><Button Grid.Column="1" Content="{Binding DataContext.OpenCaption, RelativeSource={RelativeSource AncestorType=UserControl}}" Command="{Binding DataContext.OpenResultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Margin="12,0,0,0" ToolTip="Abre esta música no Flute, usando o modo escolhido abaixo"/></Grid></DataTemplate></ListBox.ItemTemplate>
      </ListBox>
      <TextBlock Text="Modo de abertura" Margin="0,12,0,4"/>
      <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" IsEnabled="{Binding CanRefresh}" AutomationProperties.Name="Modo de abertura">
       <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate>
      </ComboBox>
-     <TextBlock Text="Instrumental exige uma música que declare esse recurso." TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,8,0,8"/>
-     <Button x:Name="OpenButton" Content="Abrir música no Louvor JA" Command="{Binding OpenCommand}" Style="{DynamicResource Button.Primary}" HorizontalAlignment="Left"/>
+     <TextBlock Text="Escolha o modo e clique em Reproduzir no resultado desejado. Selecionar uma linha não toca. Instrumental só é habilitado para músicas com playback disponível." TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,8,0,8"/>
+     <TextBlock Text="{Binding SelectedSong.Name, StringFormat='Selecionada para abrir: {0}'}" TextWrapping="Wrap"/>
+     <Button x:Name="OpenButton" Content="{Binding OpenCaption}" Command="{Binding OpenCommand}" Style="{DynamicResource Button.Primary}" HorizontalAlignment="Left"/>
     </StackPanel></Border>
-    <Border Style="{StaticResource Panel}"><StackPanel>
-     <TextBlock Text="3. Controle do Louvor JA" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
-     <TextBlock Text="{Binding PresentationTitle}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
-     <TextBlock Text="{Binding StateLabel}" Margin="0,8,0,8" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}"/>
-     <TextBlock Text="{Binding State.CurrentLyric}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-     <WrapPanel><Button Content="Reproduzir / pausar" Command="{Binding ToggleCommand}"/><Button Content="Slide anterior" Command="{Binding PreviousCommand}"/>
-      <Button Content="Próximo slide" Command="{Binding NextCommand}"/><Button Content="Encerrar música" Command="{Binding CloseCommand}"/><Button Content="Consultar estado" Command="{Binding RefreshCommand}"/></WrapPanel>
-     <TextBlock Text="Volume solicitado (0–100)" Margin="0,8,0,4"/>
-     <DockPanel><Button DockPanel.Dock="Right" Content="Aplicar volume" Command="{Binding ApplyVolumeCommand}" Margin="8,0,0,0"/>
-      <Slider Minimum="0" Maximum="100" Value="{Binding RequestedVolume}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanControl}" AutomationProperties.Name="Volume do Louvor JA"/></DockPanel>
-    </StackPanel></Border>
-    <Border Style="{StaticResource Panel}"><StackPanel>
+    <Expander Header="Diagnóstico técnico" Margin="0,0,0,12"><Border Style="{StaticResource Panel}"><StackPanel>
      <TextBlock Text="4. Diagnóstico do protocolo" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>
      <TextBlock Text="Solicitações e respostas, mais recentes primeiro. Limite de 100 entradas em memória; nada é gravado em disco." TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,12"/>
      <ListBox ItemsSource="{Binding Diagnostics}" Height="190" Background="{DynamicResource Brush.Surface}" Foreground="{DynamicResource Brush.TextPrimary}" BorderBrush="{DynamicResource Brush.Border}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
       <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"/></DataTemplate></ListBox.ItemTemplate>
      </ListBox>
-    </StackPanel></Border>
+    </StackPanel></Border></Expander>
     <TextBlock Text="Bíblia, liturgia, cronômetro e sorteio não são controlados nesta etapa. Os monitores são configurados no Louvor JA. Desconectar ou fechar o Sinalo não encerra a reprodução no Louvor JA; use Encerrar música antes." TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,16"/>
    </StackPanel>
   </ScrollViewer>
-  <StackPanel Grid.Row="2" Margin="0,8,0,0"><ProgressBar x:Name="OperationProgress" Height="4" IsIndeterminate="{Binding IsWorking}" Visibility="{Binding IsWorking, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,8"/>
+  <local:FlutePlaybackControls xmlns:local="clr-namespace:Sinalo.App.Views" Grid.Row="2"/>
+  <StackPanel Grid.Row="3" Margin="0,8,0,0"><ProgressBar x:Name="OperationProgress" Height="4" IsIndeterminate="{Binding IsWorking}" Visibility="{Binding IsWorking, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,8"/>
    <TextBlock x:Name="ResultMessage" Text="{Binding Message}" TextWrapping="Wrap"/></StackPanel>
  </Grid>
 </UserControl>
