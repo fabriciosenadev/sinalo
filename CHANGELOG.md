@@ -4,6 +4,17 @@ Este documento descreve mudanças percebidas por quem usa o Sinalo. Alterações
 internas de bibliotecas, testes e automação só aparecem quando tiverem impacto
 direto na instalação ou no uso do aplicativo.
 
+## 1.6.1 - 05/12/2026
+
+### Correção da tela de reprodução
+
+- O Sinalo prepara a janela de vídeo na tela selecionada antes de liberar a
+  reprodução, inclusive no primeiro vídeo após abrir o aplicativo.
+- Se a saída não puder ser confirmada, o Sinalo informa a falha e não abre
+  o vídeo automaticamente em uma tela diferente.
+- Falhas de inicialização do MPV mantêm até três tentativas. O VLC e o
+  player padrão não são acionados automaticamente sem confirmação da saída.
+
 ## 1.6.0 - 02/11/2026
 
 ### Integração opcional com Louvor JA Flute
