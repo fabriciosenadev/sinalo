@@ -13,8 +13,7 @@ public static class OutputSelectionResolver
 
         if (configuration.FullscreenScreenNumber is int screenNumber)
         {
-            var byScreenNumber = outputs.FirstOrDefault(output => output.ScreenNumber == screenNumber);
-            if (byScreenNumber is not null) return byScreenNumber;
+            return outputs.FirstOrDefault(output => output.ScreenNumber == screenNumber);
         }
 
         return outputs.FirstOrDefault(output => output.IsPrimary) ?? outputs[0];

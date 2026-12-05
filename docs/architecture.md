@@ -42,7 +42,7 @@ Os conectores identificam os itens publicados nas URLs configuradas e montam um 
 - **Tema visual**: o operador pode escolher claro, escuro ou acompanhar o Windows; a preferencia fica salva no SQLite e e aplicada a todas as janelas.
 - **MVVM com CommunityToolkit.Mvvm**: separa interface, estado e comandos.
 - **SQLite**: banco local de catalogo, estado de sincronizacao, configuracoes e historico basico.
-- **MPV**: processo externo embutido, pré-aquecido e controlado por IPC para reprodução ágil de arquivos locais. Se não estiver disponível, o Sinalo usa VLC e, por fim, o player padrão do Windows.
+- **MPV**: processo externo embutido, pré-aquecido e controlado por IPC para reprodução ágil de arquivos locais. O aplicativo exige confirmação da saída e não abre automaticamente players externos que não a verificam.
 - **FFmpeg/ffprobe**: leitura de metadados e geracao sob demanda de miniaturas.
 
 O FFmpeg incluído para mesclagem nos downloads por link é fixado por versão,
@@ -204,15 +204,23 @@ Os pedidos do operador entram em uma fila unica da sessao. Cada pedido guarda a 
 - A tela principal abre a Biblioteca geral; programas e ferramentas têm workspaces próprios.
 - Um item `Pronto` abre seu arquivo local no MPV, sem requisicao de rede. O
   `FallbackPlaybackLauncher` faz até três tentativas por solicitação quando a
-  falha de inicialização/conexão permite contingência (`AllowsFallback`). Só
-  depois das três falhas usa VLC e, na ausência dele, o player padrão do Windows.
+  falha de inicialização/conexão é elegível (`AllowsFallback`). Após as três
+  falhas, exibe a indisponibilidade sem iniciar VLC ou o player padrão, que
+  não permitem confirmar a saída antes de abrir o vídeo nesse fluxo.
   Sucesso, cancelamento ou falha não elegível interrompem as retentativas.
   Erros da mídia e falhas durante uma sessão não abrem outro player automaticamente.
   O pré-aquecimento na abertura é independente e não consome essas três tentativas.
   As chamadas são sequenciais e assíncronas, sem mudar os timeouts de cada tentativa;
-  a espera total até a contingência pode aumentar em computadores lentos.
+  a espera total até o erro pode aumentar em computadores lentos.
 
-- O MPV permanece ocioso entre vídeos e recebe a troca de arquivo por IPC, reduzindo a espera em computadores com HD. Ele pode abrir em tela cheia no monitor selecionado pelo operador.
+- O MPV permanece ocioso entre vídeos e recebe a troca de arquivo por IPC.
+  `MpvOutputWindow` hospeda a janela filha do MPV via `--wid`, em uma thread STA
+  independente da interface principal. A janela é preparada oculta na saída
+  selecionada; só é exibida após confirmar o monitor e a janela filha do player.
+  A mídia carrega pausada e aguarda a confirmação antes de tocar. Se uma mudança
+  de saída for detectada durante a reprodução, a janela é ocultada e a sessão
+  encerrada, sem troca automática de monitor. Não compartilhar sua janela com
+  cronômetros/sorteio nem migrar a configuração do monitor.
 - A UI exige uma tela de saida para a reproducao. Uma configuracao de tela
   existente e preservada; instalacoes legadas sem tela definida usam a tela
   principal informada pelo Windows. O operador pode escolher outra tela a

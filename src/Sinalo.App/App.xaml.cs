@@ -73,7 +73,7 @@ public partial class App : System.Windows.Application
         var missionsSynchronizationService = new MissionsSynchronizationService(contentCatalog, downloader, new SaturdayWindowService(), storageSpaceService: storageSpaceService);
 
         var mpvPlaybackLauncher = new MpvPlaybackLauncher();
-        var windowsPlaybackLauncher = new WindowsPlaybackLauncher();
+        var windowsPlaybackLauncher = new WindowsPlaybackLauncher(requireVerifiedOutput: true);
         var playbackController = new FallbackPlaybackLauncher(mpvPlaybackLauncher, windowsPlaybackLauncher);
         _playbackController = playbackController;
         playbackController.Changed += snapshot => playbackGate.SetActive(snapshot.IsActive);
@@ -109,7 +109,7 @@ public partial class App : System.Windows.Application
         mainWindow = new MainWindow
         {
             LouvorJaConfigurationStore = new Sinalo.Infrastructure.LouvorJa.LouvorJaConfigurationStore(pathService),
-            DataContext = new HomeViewModel(new SaturdayWindowService(), pathService, configurations, playbackScreens: playbackScreens, selectedPlaybackScreenNumber: selectedOutput?.ScreenNumber, timer: timerViewModel, raffle: raffleViewModel, worshipTimer: worshipTimerViewModel),
+            DataContext = new HomeViewModel(new SaturdayWindowService(), pathService, configurations, playbackScreens: playbackScreens, selectedPlaybackScreenNumber: selectedOutput?.ScreenNumber, timer: timerViewModel, raffle: raffleViewModel, worshipTimer: worshipTimerViewModel, allowDefaultPlaybackScreen: selectedOutput is not null),
             ConfigurationService = configurationService,
             ContentPathConfigurationService = pathService,
             ContentPathMigrationService = new LocalContentPathMigrationService(pathService, contentCatalog, libraryRepository, contentOperations, playbackGate,

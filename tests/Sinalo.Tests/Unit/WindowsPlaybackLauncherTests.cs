@@ -6,6 +6,17 @@ namespace Sinalo.Tests.Unit;
 
 public sealed class WindowsPlaybackLauncherTests : IDisposable
 {
+    [Fact]
+    public async Task VerifiedOutputRequiredNeverStartsAnExternalPlayer()
+    {
+        var launcher = new WindowsPlaybackLauncher(requireVerifiedOutput: true);
+        var result = await launcher.LaunchAsync("video.mp4", new(2));
+        Assert.False(result.Started);
+        Assert.False(result.AllowsFallback);
+        Assert.False(launcher.Current.IsActive);
+        Assert.Contains("confirmar a tela", result.Message);
+    }
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "Sinalo.Tests", Guid.NewGuid().ToString("N"));
     private readonly string? _originalPath = Environment.GetEnvironmentVariable("PATH");
 

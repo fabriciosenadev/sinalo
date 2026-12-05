@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Pipes;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using Sinalo.Application.Playback;
 
@@ -16,6 +15,7 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
     private readonly TimeSpan _commandTimeout;
     private readonly TimeSpan _loadTimeout;
     private Process? _process;
+    private MpvOutputWindow? _outputWindow;
     private MpvIpcConnection? _ipc;
     private PlaybackSnapshot _current = PlaybackSnapshot.Idle;
     private TaskCompletionSource? _loaded;
@@ -83,27 +83,41 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
                     return new(false, "MPV", Current.Error!, false);
                 }
             }
+            try { await _outputWindow!.PrepareAsync(options).ConfigureAwait(false); }
+            catch (InvalidOperationException exception)
+            {
+                Finish(PlaybackEndReason.Error, exception.Message);
+                return new(false, "MPV", exception.Message, AllowsFallback: false);
+            }
             _loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
             _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
             _entryId = null;
             _isLoaded = false;
             _acceptStart = true;
             _expectedEnd = null;
-            Publish(new(Guid.NewGuid(), options.ContentId, options.Title ?? Path.GetFileNameWithoutExtension(filePath),
+            var session = Guid.NewGuid();
+            Publish(new(session, options.ContentId, options.Title ?? Path.GetFileNameWithoutExtension(filePath),
                 filePath, "MPV", options, PlaybackState.Loading, Volume: Current.Volume, IsMuted: Current.IsMuted,
                 Capabilities: PlaybackCapabilities.All));
             try
             {
-                await SendAsync(["set_property", "pause", false], linked.Token).ConfigureAwait(false);
+                await SendAsync(["set_property", "pause", true], linked.Token).ConfigureAwait(false);
                 await SendAsync(["set_property", "volume", Current.Volume], linked.Token).ConfigureAwait(false);
                 await SendAsync(["set_property", "mute", Current.IsMuted], linked.Token).ConfigureAwait(false);
-                await SendAsync(["set_property", "fullscreen", false], linked.Token).ConfigureAwait(false);
-                await SendAsync(["set_property", "fs-screen", options.PlayerScreenIndex], linked.Token).ConfigureAwait(false);
                 await SendAsync(["loadfile", filePath, "replace"], linked.Token).ConfigureAwait(false);
                 await _loaded.Task.WaitAsync(_loadTimeout, linked.Token).ConfigureAwait(false);
+                var outputLost = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                await _outputWindow!.RevealAsync(_process!.Id, () =>
+                {
+                    outputLost.TrySetResult();
+                    _ = Task.Run(() => HandleOutputClosedAsync(session));
+                }, linked.Token).ConfigureAwait(false);
+                if (outputLost.Task.IsCompleted || !Current.IsActive)
+                    throw new InvalidOperationException("A saída ficou indisponível antes da reprodução.");
+                await SendAsync(["set_property", "pause", false], linked.Token).ConfigureAwait(false);
+                _isLoaded = true;
+                Publish(Current with { State = PlaybackState.Playing });
                 await RefreshPropertiesAsync(linked.Token).ConfigureAwait(false);
-                await PositionWindowOnOutputAsync(options, linked.Token).ConfigureAwait(false);
-                await SendAsync(["set_property", "fullscreen", true], linked.Token).ConfigureAwait(false);
                 return new(true, "MPV", $"Vídeo aberto no player rápido do Sinalo em {options.OutputLabel}.");
             }
             catch (OperationCanceledException)
@@ -118,6 +132,19 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
                 Finish(PlaybackEndReason.Error, $"Não foi possível carregar o vídeo: {exception.Message}");
                 return new(false, "MPV", Current.Error!, AllowsFallback: false);
             }
+        }
+        finally { _gate.Release(); }
+    }
+
+    private async Task HandleOutputClosedAsync(Guid session)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (Current.SessionId != session || !Current.IsActive) return;
+            const string message = "A saída do vídeo foi fechada ou mudou. Confira a tela selecionada e abra o vídeo novamente.";
+            await CloseProcessAsync().ConfigureAwait(false);
+            Finish(PlaybackEndReason.Error, message);
         }
         finally { _gate.Release(); }
     }
@@ -183,7 +210,9 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
         await CloseProcessAsync().ConfigureAwait(false);
         if (!File.Exists(_mpvPath)) throw new FileNotFoundException("MPV não encontrado no pacote do Sinalo.", _mpvPath);
         var pipeName = _configuredPipeName ?? $"sinalo-mpv-{Guid.NewGuid():N}";
-        _process = Process.Start(new ProcessStartInfo { FileName = _mpvPath, Arguments = BuildStartArguments(pipeName), UseShellExecute = false, CreateNoWindow = true })
+        _outputWindow ??= new MpvOutputWindow();
+        var parent = await _outputWindow.GetHandleAsync().WaitAsync(token).ConfigureAwait(false);
+        _process = Process.Start(new ProcessStartInfo { FileName = _mpvPath, Arguments = BuildStartArguments(pipeName, parent), UseShellExecute = false, CreateNoWindow = true })
             ?? throw new IOException("O processo MPV não foi iniciado.");
         var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         try { await pipe.ConnectAsync(5000, token).ConfigureAwait(false); }
@@ -217,8 +246,6 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
         }
         else if (name == "file-loaded" && _entryId is not null)
         {
-            _isLoaded = true;
-            Publish(Current with { State = PlaybackState.Playing });
             _loaded?.TrySetResult();
         }
         else if (name == "property-change" && message.TryGetProperty("name", out var property) && property.ValueKind == JsonValueKind.String && message.TryGetProperty("data", out var data))
@@ -234,6 +261,7 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
                 _ = _loaded.Task.Exception;
             }
             _isLoaded = false;
+            _ = HideOutputAsync();
             if (endReason != PlaybackEndReason.Replaced) Finish(endReason, endReason == PlaybackEndReason.Error ? "O MPV encontrou um erro na reprodução do arquivo." : null);
             else Ended?.Invoke(Current with { State = PlaybackState.Ended, EndReason = endReason });
             _ended?.TrySetResult();
@@ -284,6 +312,7 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
     private void OnDisconnected()
     {
         if (_stoppingProcess) return;
+        _ = HideOutputAsync();
         _isLoaded = false;
         if (Current.State == PlaybackState.Loading) _loaded?.TrySetException(new IOException("A conexão com o MPV foi perdida."));
         if (_expectedEnd is not null) _ended?.TrySetException(new IOException("A conexão com o MPV foi perdida."));
@@ -300,24 +329,10 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
     public static string BuildStartArguments(string pipeName) => string.Join(' ',
         ["--player-operation-mode=cplayer", "--idle=yes", "--force-window=no", "--keep-open=no", "--terminal=no", "--really-quiet", "--no-border", "--title-bar=no", "--hwdec=auto-safe", "--hwdec-software-fallback=3", "--no-config", "--no-resume-playback", $"--input-ipc-server=\\\\.\\pipe\\{pipeName}", "--title=\"Sinalo Player\""]);
 
-    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    private async Task PositionWindowOnOutputAsync(PlaybackLaunchOptions options, CancellationToken token)
-    {
-        if (!options.HasOutputBounds || _process is null) return;
-        var timeoutAt = DateTime.UtcNow.AddSeconds(2);
-        while (DateTime.UtcNow < timeoutAt)
-        {
-            token.ThrowIfCancellationRequested();
-            _process.Refresh();
-            if (_process.MainWindowHandle != IntPtr.Zero)
-            {
-                SetWindowPos(_process.MainWindowHandle, IntPtr.Zero, options.BoundsX!.Value, options.BoundsY!.Value,
-                    options.BoundsWidth!.Value, options.BoundsHeight!.Value, 0x0004 | 0x0010 | 0x0040);
-                return;
-            }
-            await Task.Delay(25, token).ConfigureAwait(false);
-        }
-    }
+    private static string BuildStartArguments(string pipeName, IntPtr parent) =>
+        FormattableString.Invariant($"{BuildStartArguments(pipeName)} --wid={unchecked((uint)parent.ToInt64())}");
+
+    private Task HideOutputAsync() => _outputWindow?.HideAsync() ?? Task.CompletedTask;
     // Kept for compatibility with existing callers/tests; session state uses the detailed events above.
     public static bool? ParsePlaybackActivityEvent(string line)
     {
@@ -334,6 +349,9 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
         _stoppingProcess = true;
         try
         {
+            // A failed UI-thread startup must not prevent closing the player.
+            try { await HideOutputAsync().ConfigureAwait(false); }
+            catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             if (_ipc is not null)
             {
                 _ipc.EventReceived -= HandleEvent;
@@ -368,9 +386,8 @@ public sealed class MpvPlaybackLauncher : IPlaybackLauncher, IPlaybackPreloader,
         {
             await CloseProcessAsync().ConfigureAwait(false);
             if (Current.IsActive) Finish(PlaybackEndReason.ApplicationShutdown);
+            if (_outputWindow is not null) await _outputWindow.DisposeAsync().ConfigureAwait(false);
         }
         finally { _gate.Release(); }
     }
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 }

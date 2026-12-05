@@ -17,7 +17,7 @@ public sealed partial class HomeViewModel : ObservableObject
         ISaturdayWindowService saturdayWindowService,
         ISinaloPathService pathService,
         IReadOnlyList<SourceConfiguration> configurations,
-        IReadOnlyList<ContentItem>? catalogItems = null, IReadOnlyList<PlaybackScreenOption>? playbackScreens = null, int? selectedPlaybackScreenNumber = null, TimerViewModel? timer = null, RaffleViewModel? raffle = null, WorshipTimerViewModel? worshipTimer = null)
+        IReadOnlyList<ContentItem>? catalogItems = null, IReadOnlyList<PlaybackScreenOption>? playbackScreens = null, int? selectedPlaybackScreenNumber = null, TimerViewModel? timer = null, RaffleViewModel? raffle = null, WorshipTimerViewModel? worshipTimer = null, bool allowDefaultPlaybackScreen = true)
     {
         var window = saturdayWindowService.GetWindow(DateOnly.FromDateTime(DateTime.Today));
         PreviousSaturday = FormatDate(window.Previous);
@@ -37,7 +37,8 @@ public sealed partial class HomeViewModel : ObservableObject
             .Select(MapItem)
             .ToList();
         PlaybackScreens = playbackScreens ?? [new PlaybackScreenOption("Tela 1 · Principal", 1, true)];
-        SelectedPlaybackScreen = PlaybackScreens.FirstOrDefault(screen => screen.ScreenNumber == selectedPlaybackScreenNumber) ?? PlaybackScreens.FirstOrDefault();
+        SelectedPlaybackScreen = PlaybackScreens.FirstOrDefault(screen => screen.ScreenNumber == selectedPlaybackScreenNumber)
+            ?? (allowDefaultPlaybackScreen ? PlaybackScreens.FirstOrDefault() : null);
         Timer = timer ?? new TimerViewModel(new Sinalo.Application.Timer.TimerSession(), new Sinalo.Application.Timer.TimerConfiguration(Sinalo.Application.Timer.TimerDirection.CountUp, TimeSpan.FromMinutes(1), "hh:mm:ss"));
         Raffle = raffle ?? new RaffleViewModel(new Sinalo.Application.Raffle.RaffleSession(), new Sinalo.Application.Raffle.RaffleConfiguration(TimeSpan.FromSeconds(5)));
         WorshipTimer = worshipTimer ?? new WorshipTimerViewModel(new Sinalo.Application.WorshipTimer.WorshipTimerSession(), new WorshipTimerAudioPlayer());
