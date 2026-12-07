@@ -16,17 +16,20 @@ public sealed class ReleasePackagingContractTests
         string Field(string name) => Regex.Match(definition, $@"\b{name}\s*=\s*'([^']+)'").Groups[1].Value;
         var url = new Uri(Field("Url"));
         Assert.Equal("https", url.Scheme); Assert.Equal("github.com", url.Host);
-        Assert.StartsWith("/yt-dlp/FFmpeg-Builds/releases/download/autobuild-", url.AbsolutePath);
+        Assert.Matches(@"^/GyanD/codexffmpeg/releases/download/\d+(?:\.\d+){1,2}/[^/]+$", url.AbsolutePath);
+        var version = url.Segments[^2].Trim('/');
+        Assert.Equal($"ffmpeg-{version}-essentials_build.zip", Field("Name"));
         Assert.EndsWith("/" + Field("Name"), url.AbsolutePath);
-        Assert.EndsWith("-win64-gpl.zip", Field("Name"));
+        Assert.Equal($"ffmpeg-{version}-essentials_build/LICENSE", Field("License"));
         Assert.Matches("^[a-f0-9]{64}$", Field("Hash"));
         Assert.Matches("^[a-f0-9]{64}$", Field("ExeHash"));
         Assert.Equal("ffmpeg.exe", Field("Exe"));
         Assert.Contains("Join-Path $cache $ffmpegPackage.Name", script);
+        Assert.Contains("GetEntry($ffmpegPackage.License)", script);
         Assert.DoesNotContain("/download/latest/", script);
         Assert.DoesNotContain("/releases/latest", script);
         var notices = File.ReadAllText(Path.Combine(Root, "THIRD-PARTY-NOTICES.md"));
-        Assert.Contains(url.Segments[^2].Trim('/'), notices);
+        Assert.Contains(version, notices);
     }
 
     [Fact]

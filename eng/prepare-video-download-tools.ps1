@@ -7,7 +7,7 @@ $destination = Join-Path $root 'src\Sinalo.App\binaries\video-download'
 New-Item -ItemType Directory -Force -Path $cache, $destination | Out-Null
 
 # Fixed, reviewed build. Never resolve "latest" automatically during a build.
-$ffmpegPackage = @{ Name = 'ffmpeg-N-128018-ga881f0a9ad-win64-gpl.zip'; Url = 'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/autobuild-2026-10-24-17-20/ffmpeg-N-128018-ga881f0a9ad-win64-gpl.zip'; Hash = '80418b69fbf11a7db0b06e2c4ea8cbf1c742c91ace4f4295577c6bea6ab0c35e'; Exe = 'ffmpeg.exe'; ExeHash = 'cbe0763cf575c9a5a6c02e0eea723e2552e7964ccce67bf5060a6e7684dc1558' }
+$ffmpegPackage = @{ Name = 'ffmpeg-9.1-essentials_build.zip'; Url = 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip'; Hash = 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'; Exe = 'ffmpeg.exe'; ExeHash = 'ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07'; License = 'ffmpeg-9.1-essentials_build/LICENSE' }
 
 $packages = @(
     @{ Name = 'yt-dlp.exe'; Url = 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp.exe'; Hash = '66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a'; Exe = 'yt-dlp.exe'; ExeHash = '66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a' },
@@ -17,9 +17,11 @@ $packages = @(
 
 foreach ($package in $packages) {
     $target = Join-Path $destination $package.Exe
+    $alreadyInstalled = $false
     if ((Test-Path -LiteralPath $target) -and -not $Force) {
         $existingHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $target).Hash.ToLowerInvariant()
-        if ($existingHash -eq $package.ExeHash) { continue }
+        $alreadyInstalled = $existingHash -eq $package.ExeHash
+        if ($alreadyInstalled -and -not $package.License) { continue }
     }
     $archivePath = Join-Path $cache $package.Name
     if (-not (Test-Path -LiteralPath $archivePath)) {
@@ -28,6 +30,9 @@ foreach ($package in $packages) {
     }
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archivePath).Hash.ToLowerInvariant()
     if ($hash -ne $package.Hash) { throw "Checksum inválido para $($package.Name). O arquivo não será instalado." }
+    # FFmpeg's license is extracted below. Always ensure its archive exists
+    # and verify its checksum, even when the installed executable is valid.
+    if ($alreadyInstalled) { continue }
     if ($package.Name.EndsWith('.exe')) {
         Copy-Item -LiteralPath $archivePath -Destination $target -Force
         continue
@@ -45,7 +50,7 @@ foreach ($package in $packages) {
 
 $ffmpegArchive = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $cache $ffmpegPackage.Name))
 try {
-    $license = $ffmpegArchive.Entries | Where-Object { $_.FullName.EndsWith('/LICENSE.txt') } | Select-Object -First 1
+    $license = $ffmpegArchive.GetEntry($ffmpegPackage.License)
     if ($null -eq $license) { throw 'Licença do build FFmpeg ausente.' }
     [System.IO.Compression.ZipFileExtensions]::ExtractToFile($license, (Join-Path $destination 'FFmpeg-LICENSE.txt'), $true)
 }
