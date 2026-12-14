@@ -18,6 +18,7 @@ public sealed class LiturgyActionDispatcher(
             {
                 LiturgyKind.Video when item.LibraryId is {Length:>0} id=>await video(id),
                 LiturgyKind.Song when item.SongId is >0=>await song(item.SongId.Value,item.SongName??item.Title),
+                LiturgyKind.Song=>new(false,"Música sem vínculo remoto. Use Abrir Flute para operação manual."),
                 LiturgyKind.Timer or LiturgyKind.WorshipTimer or LiturgyKind.Raffle=>await tool(item),
                 LiturgyKind.Note or LiturgyKind.Separator=>new(false,"Item informativo; marque como atual sem iniciar apresentação."),
                 _=>new(false,"Vincule a mídia antes de reproduzir. Referências não suportadas não são executadas.")

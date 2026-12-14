@@ -11,6 +11,7 @@ public partial class LiturgyView : System.Windows.Controls.UserControl
     public LiturgyViewModel Model { get; }
     private readonly MainWindow _main;
     private bool _selecting;
+    private LouvorJaIntegrationViewModel? _searchFlute;
     internal LiturgyItem? OpenTool { get; private set; }
     public LiturgyView(MainWindow main,LiturgyViewModel model)
     {
@@ -18,8 +19,23 @@ public partial class LiturgyView : System.Windows.Controls.UserControl
         _selecting=true;DaySelector.SelectedItem=model.Day;_selecting=false;
         model.PropertyChanged+=ModelChanged;
         Loaded+=async(_,_)=>await model.LoadAsync();
+        SongSearch.IsVisibleChanged += (_, _) => RefreshSongSearchAvailability();
         main.DataContextChanged+=(_,_)=> { if(ToolHost.Content is FrameworkElement tool)tool.DataContext=main.DataContext; };
     }
+    internal void BindFluteSearch(LouvorJaIntegrationViewModel? flute)
+    {
+        if (_searchFlute is not null) _searchFlute.PropertyChanged -= FluteSearchStateChanged;
+        Model.UpdateSongSearchAvailability(false, SongSearch.IsVisible);
+        _searchFlute = flute;
+        Model.SearchSongs = flute is null ? null : flute.SearchCatalogAsync;
+        if (flute is not null) flute.PropertyChanged += FluteSearchStateChanged;
+        RefreshSongSearchAvailability();
+    }
+    private void FluteSearchStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LouvorJaIntegrationViewModel.IsConnected)) RefreshSongSearchAvailability();
+    }
+    private void RefreshSongSearchAvailability() => Model.UpdateSongSearchAvailability(_searchFlute?.IsConnected == true, SongSearch.IsVisible);
     private void ModelChanged(object? sender,PropertyChangedEventArgs e)
     {
         if(e.PropertyName==nameof(Model.Selected)){_selecting=true;ItemList.SelectedItem=Model.Selected;_selecting=false;}
@@ -59,7 +75,6 @@ public partial class LiturgyView : System.Windows.Controls.UserControl
             case "save": await Model.SaveEditAsync();break;
             case "cancel": Model.CancelEdit();break;
             case "videos": await Model.LoadVideosAsync();break;
-            case "search": await Model.SearchAsync();break;
             case "preset": await Model.RunAsync(()=>_main.ApplyLiturgyPresetAsync(OpenTool));break;
             case "stopSong": await Model.RunAsync(_main.StopLiturgySongAsync);break;
             case "stopVideo": await Model.RunAsync(_main.StopLiturgyVideoAsync);break;
@@ -78,6 +93,7 @@ public partial class LiturgyView : System.Windows.Controls.UserControl
                     case "previous":Model.Advance(-1);break;
                     case "next":Model.Advance(1);break;
                     case "execute":await Model.ExecuteAsync();break;
+                    case "manualFlute":await Model.OpenFluteManuallyAsync();break;
                 }
                 break;
         }

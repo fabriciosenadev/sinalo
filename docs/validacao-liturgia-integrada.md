@@ -49,6 +49,13 @@ Instalação limpa, atualização instalada, DPI real, projetor e HD da igreja:
 
 ## Acompanhamento das tarefas
 
+Revisão da busca na Liturgia: **633 testes Release aprovados**, com
+**88,13% de linhas e 75,91% de ramificações**. A interface em janela compacta
+foi exercitada digitando na busca compartilhada e vinculando pelo botão do
+resultado. Também foi verificado que a resposta antiga não substitui a busca
+nova, que selecionar a linha não vincula e que salvar não inicia execução.
+O aceite com o catálogo real permanece manual.
+
 | Tarefas | Estado desta execução |
 | --- | --- |
 | L1.1 | Baseline conferida e testes de base aprovados |

@@ -38,7 +38,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     private CancellationTokenSource? _searchCancellation;
     private int _searchRevision;
     private bool _searchNeedsRefresh;
-    public TimeSpan SearchDelay { get; init; } = TimeSpan.FromMilliseconds(350);
+    public TimeSpan SearchDelay { get; init; } = FluteSearchFeedback.Delay;
     [ObservableProperty] private bool isSearching;
     [ObservableProperty] private string searchStatus = "Digite para pesquisar após conectar ao Louvor JA.";
     [ObservableProperty] private LouvorJaConnectionState connectionState;
@@ -116,6 +116,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     public bool CanOpen => CanOpenResult(SelectedSong);
     private bool CanOpenResult(LouvorJaSong? song) => !_disposed && !IsOpeningSong && IsConnected && !IsWorking && !IsSearching && song is {Id:>0} && (SelectedMode.Mode != LouvorJaMode.Instrumental || song.HasInstrumental);
     public bool CanControl => IsConnected && !IsWorking && !IsOpeningSong && State?.Type == "media";
+    public bool CanAdjustVolume => CanControl && State?.Volume is not null;
     public bool CanRefresh => IsConnected && !IsWorking && !IsOpeningSong;
     public bool CanNext => CanControl && State!.SlideIndex < State.TotalSlides - 1;
     public bool CanPrevious => CanControl && State!.SlideIndex > 0;
@@ -126,14 +127,14 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
             LouvorJaConnectionState.Closed => "Louvor JA fechado",
             LouvorJaConnectionState.Waiting => "Aguardando o Louvor JA ficar pronto…",
             LouvorJaConnectionState.Unavailable => "Louvor JA aberto · servidor de controle indisponível",
-            LouvorJaConnectionState.Connected => "Louvor JA conectado e pronto",
+            LouvorJaConnectionState.Connected => "Louvor JA conectado · servidor acessível",
             LouvorJaConnectionState.Lost => "Louvor JA aberto · comunicação perdida",
             LouvorJaConnectionState.ManualDisconnected => "Desconectado pelo operador · reconexão automática suspensa",
             LouvorJaConnectionState.Unknown => "Não foi possível verificar o Louvor JA",
             _ => "Conexão ainda não verificada"
         };
     public string PresentationTitle => State is { Type: not "idle" } ? State.Title : "Nenhuma música aberta";
-    public string StateLabel => State?.Type == "media" ? $"{(State.IsPaused ? "Pausado / sem áudio" : IsSimulation ? "Reproduzindo (simulação)" : "Reproduzindo no Louvor JA")} · slide {State.SlideIndex + 1}/{State.TotalSlides} · volume {State.Volume}%"
+    public string StateLabel => State?.Type == "media" ? $"{(State.IsPaused ? "Pausado / sem áudio" : IsSimulation ? "Reproduzindo (simulação)" : "Reproduzindo no Louvor JA")} · slide {State.SlideIndex + 1}/{State.TotalSlides} · {(State.Volume is int volume ? $"volume {volume}%" : "volume não informado ou inválido")}"
         : State?.Type == "bible" ? "Bíblia apresentada no Louvor JA — somente consulta nesta integração" : "Sem apresentação musical";
 
     partial void OnIsBusyChanged(bool value) { NotifyCommands(); if (!value) QueuePendingSearch(); }
@@ -151,7 +152,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     {
         CancelSearch(); Songs.Clear(); SelectedSong = null;
         _searchNeedsRefresh = !string.IsNullOrWhiteSpace(value);
-        SearchStatus = _searchNeedsRefresh ? "Digite para pesquisar músicas automaticamente." : "Digite o nome, número do hino ou trecho da letra.";
+        SearchStatus = _searchNeedsRefresh ? "Digite para pesquisar músicas automaticamente." : FluteSearchFeedback.Prompt;
         NotifyCommands(); QueuePendingSearch();
     }
     partial void OnIsSearchingChanged(bool value) => NotifyCommands();
@@ -175,7 +176,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
         var revision = _searchRevision;
         var query = Query.Trim();
         Songs.Clear(); SelectedSong = null; IsSearching = true;
-        SearchStatus = immediate ? "Pesquisando músicas…" : "Aguardando você terminar de digitar…";
+        SearchStatus = immediate ? FluteSearchFeedback.Searching : FluteSearchFeedback.WaitingForInput;
         return SearchCoreAsync(query, revision, cancellation, immediate);
     }
     private async Task SearchCoreAsync(string query, int revision, CancellationTokenSource cancellation, bool immediate)
@@ -187,15 +188,21 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
             if (!immediate) await Task.Delay(SearchDelay, cancellation.Token);
             await _gate.WaitAsync(cancellation.Token); entered = true;
             if (!Current() || IsBusy) return;
-            SearchStatus = "Pesquisando músicas…";
+            SearchStatus = FluteSearchFeedback.Searching;
             var songs = await _client.SearchAsync(query, cancellation.Token);
             if (!Current()) return;
             foreach (var song in songs) Songs.Add(song);
-            SearchStatus = songs.Count == 0 ? "Nenhuma música encontrada. Tente outro nome, número ou trecho."
+            SearchStatus = songs.Count == 0 ? FluteSearchFeedback.Empty
                 : $"{songs.Count} música(s) encontrada(s). Selecione uma para abrir.";
             Message = SearchStatus;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (LouvorJaRequestRejectedException error)
+        {
+            if (!Current()) return;
+            SearchStatus = $"Não foi possível pesquisar: {error.Message} Tente procurar diretamente no Flute.";
+            Message = SearchStatus; AddDiagnostic(Message);
+        }
         catch (Exception error)
         {
             if (!Current()) return;
@@ -220,7 +227,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     }
     private void NotifyCommands()
     {
-        foreach (var name in new[] { nameof(IsWorking), nameof(CanEditSearch), nameof(CanDisconnect), nameof(CanChangeScenario), nameof(CanConnect), nameof(CanSearch), nameof(CanOpen), nameof(CanControl), nameof(CanRefresh), nameof(CanNext), nameof(CanPrevious) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(IsWorking), nameof(CanEditSearch), nameof(CanDisconnect), nameof(CanChangeScenario), nameof(CanConnect), nameof(CanSearch), nameof(CanOpen), nameof(CanControl), nameof(CanAdjustVolume), nameof(CanRefresh), nameof(CanNext), nameof(CanPrevious) }) OnPropertyChanged(name);
         ConnectCommand.NotifyCanExecuteChanged(); SearchCommand.NotifyCanExecuteChanged(); OpenCommand.NotifyCanExecuteChanged();
         OpenResultCommand.NotifyCanExecuteChanged(); OnPropertyChanged(nameof(IsOpeningSong)); OnPropertyChanged(nameof(OpenCaption));
         ToggleCommand.NotifyCanExecuteChanged(); NextCommand.NotifyCanExecuteChanged(); PreviousCommand.NotifyCanExecuteChanged();
@@ -250,6 +257,11 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
             Message = _session?.Current.Connection == LouvorJaConnectionState.ManualDisconnected ? _session.Current.Message
                 : IsSimulation ? "Operação cancelada. Nenhum comando real foi enviado." : "Espera cancelada. Um comando já recebido pelo Louvor JA pode ter sido executado; confira o aplicativo antes de repetir.";
         }
+        catch (LouvorJaRequestRejectedException error)
+        {
+            Message = $"{error.Message} Confira o Flute antes de repetir.";
+            AddDiagnostic(Message);
+        }
         catch (Exception error)
         {
             State = null; IsConnected = false;
@@ -277,8 +289,27 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
         await _client.ConnectAsync(token); State = await _client.GetStateAsync(token); IsConnected = true;
         Message = IsSimulation ? "Simulador conectado. Pesquise por “teste” para listar as músicas fictícias." : "Conexão confirmada. Pesquise uma música do catálogo do Louvor JA.";
     });
-    [RelayCommand(CanExecute = nameof(CanSearch))]
+    [RelayCommand(CanExecute = nameof(CanSearch), AllowConcurrentExecutions = true)]
     private Task SearchAsync() => StartSearchAsync(immediate: true);
+
+    // The editor uses the same connection and serialized transport, but does
+    // not borrow the integration screen's query, selection, or playback state.
+    internal async Task<IReadOnlyList<LouvorJaSong>> SearchCatalogAsync(string query, CancellationToken token)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
+        var revision = _revision;
+        await _gate.WaitAsync(linked.Token);
+        try
+        {
+            if (_disposed || !IsConnected || revision != _revision)
+                throw new InvalidOperationException("Reconecte ao Louvor JA Flute para pesquisar.");
+            var songs = await _client.SearchAsync(query, linked.Token);
+            if (!IsConnected || revision != _revision)
+                throw new InvalidOperationException("A conexão com o Flute mudou. Pesquise novamente.");
+            return songs;
+        }
+        finally { _gate.Release(); }
+    }
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private Task OpenAsync()
     {
@@ -314,7 +345,8 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
             if(Opened(State)&&before?.Title!=song.Name)ConfirmedOpenSequence++;
             Message = before?.Title==song.Name ? "O protocolo informa apenas título, não confirma ID ou modo. Confira no Flute a abertura solicitada." : Opened(State)
                 ? IsSimulation ? "Estado simulado de abertura observado. Nenhum áudio/projeção real foi iniciado." : "Música observada no Louvor JA. A projeção segue as configurações dele."
-                : "Comando recebido, mas a abertura não foi confirmada pelo estado.";
+                : "Comando recebido, mas a abertura não foi confirmada pelo estado. Use a operação manual no Flute.";
+            if (!Opened(State)) AddDiagnostic(Message);
         });
         }
         finally {Volatile.Write(ref _songOpening,0);NotifyCommands();QueuePendingSearch();}
@@ -345,7 +377,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     [RelayCommand(CanExecute = nameof(CanNext))] private Task NextAsync() => ControlAsync(LouvorJaCommand.NextSlide);
     [RelayCommand(CanExecute = nameof(CanPrevious))] private Task PreviousAsync() => ControlAsync(LouvorJaCommand.PreviousSlide);
     [RelayCommand(CanExecute = nameof(CanControl))] private Task CloseAsync() => ControlAsync(LouvorJaCommand.Close);
-    [RelayCommand(CanExecute = nameof(CanControl))] private Task ApplyVolumeAsync() => ControlAsync(LouvorJaCommand.Volume);
+    [RelayCommand(CanExecute = nameof(CanAdjustVolume))] private Task ApplyVolumeAsync() => ControlAsync(LouvorJaCommand.Volume);
     [RelayCommand(CanExecute = nameof(CanRefresh))] private Task RefreshAsync() => RunAsync("Consultando estado…", async token => { State = await _client.GetStateAsync(token); Message = "Estado consultado."; });
     private async Task<LouvorJaState> ObserveUntilAsync(Func<LouvorJaState, bool> matches, CancellationToken token)
     {
@@ -401,10 +433,15 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     }
     public Task LoadConfigurationAsync() => RunAsync("Carregando configuração da integração…", async token =>
     {
-        var saved = _configurationStore is null ? null : await _configurationStore.LoadAsync(token);
+        var (saved, migrated) = _configurationStore is null
+            ? ((LouvorJaConfiguration?)null, false)
+            : await _configurationStore.LoadForConnectionAsync(token);
         if (saved is not null) { ExecutablePath = saved.ExecutablePath; PortText = saved.Port.ToString(System.Globalization.CultureInfo.InvariantCulture); }
         _configurationLoaded = true;
-        Message = "Use Abrir Louvor JA para iniciar e conectar automaticamente. O servidor de transmissão precisa estar ativo no Louvor JA.";
+        Message = migrated
+            ? "Caminho atualizado para Louvor JA Flute.exe na mesma pasta. A porta e as outras preferências foram mantidas."
+            : "Use Abrir Louvor JA para iniciar e conectar automaticamente. O servidor de transmissão precisa estar ativo no Louvor JA.";
+        if (migrated) AddDiagnostic(Message);
     });
     [RelayCommand(CanExecute = nameof(CanConnect))] private Task SaveConfigurationAsync() => RunAsync("Salvando configuração…", async token =>
     {

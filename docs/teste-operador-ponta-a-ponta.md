@@ -1,12 +1,12 @@
 # Teste de ponta a ponta — operador do Sinalo
 
-Revisão: 24/11/2026. Candidata local não publicada; sem commit ou novo instalador.
+Revisão: 14/12/2026. Candidata local não publicada; roteiro para execução local.
 Objetivo: operar do preparo ao encerramento, não apenas conferir que telas abrem.
 Use momento seguro para áudio/projeção. Não faça o primeiro teste durante um culto.
 
 ## 0. Preparar a máquina e executar a candidata certa
 
-1. Use o código atual, não o instalador público 1.6.0. No Visual Studio, abra
+1. Use o código atual, não o instalador público. No Visual Studio, abra
    `Sinalo.slnx`, escolha `Sinalo.App` como inicialização e execute. Alternativa,
    na pasta `E:\_projetos\_iasd\Sinalo`:
 
@@ -35,16 +35,39 @@ instalação/upgrade por instalador ficam pendentes até gerar uma candidata par
 1. Em **Configurações → Integrações**, habilite **Louvor JA Flute** e salve.
 2. Na tela **Louvor JA Flute**, abra **Configuração da conexão** se necessário,
    confira executável e porta e salve. Caminho padrão:
-   `%LocalAppData%\Programs\Louvor JA\Louvor JA.exe`; porta padrão `7071`.
+   `%LocalAppData%\Programs\Louvor JA\Louvor JA Flute.exe` ou `Louvor JA.exe` na
+   mesma pasta (versões anteriores); porta padrão `7071`.
 3. Use **Abrir Louvor JA Flute**. No Flute, em **Configurações → Transmissão
    (OBS / vMix)**, ative o servidor usando Localhost e a mesma porta. Ao fechar
    e abrir o Flute, pode ser necessário ativar o servidor novamente.
-4. Aguarde “conectado e pronto”; use Reconectar se necessário.
+4. Aguarde “servidor acessível”; use Reconectar se necessário. Isso não confirma
+   que o catálogo ou a abertura de músicas funcionam.
 5. Configure a tela de projeção de música **no Flute**. Configure a tela de
    vídeos/cronômetros/sorteio **no Sinalo**. São saídas independentes.
 
 **Esperado:** conexão pronta sem tocar música. Se não conectar, conferir servidor,
 porta e edição do programa antes de continuar.
+
+## 1A. Testar a Liturgia manual com o Flute 2.1.6
+
+1. Se o Flute mudou de pasta, selecione o executável instalado e use **Salvar
+   caminho e porta**. Não restaure o padrão se seu caminho personalizado funciona.
+2. Com o Flute fechado ou com o servidor desligado, abra **Liturgia** e adicione
+   **Música no Flute** com título e observação, sem vínculo. Salve e selecione o
+   item. Use **Abrir Flute para operação manual**. O Flute deve abrir (ou já estar
+   aberto), mas não tocar e não marcar ou avançar o item.
+3. Procure e projete o hino pelo próprio Flute. Encerre-o antes de abrir um
+   vídeo ou ferramenta na Liturgia. Com servidor desligado e Flute aberto, confira
+   se cancelar a confirmação impede a ação e se confirmar a saída livre permite
+   uma tentativa. A confirmação não deve valer para a próxima ação.
+4. Feche e reabra o Sinalo. Confira o item manual e um vínculo antigo no roteiro.
+   Com o servidor ativo, inicie uma música no próprio Flute e veja se o Sinalo
+   mostra seu estado e volume; se a API não informar volume válido, só o controle
+   de volume deve ficar desabilitado.
+
+A [falha no catálogo remoto da 2.1.6](https://github.com/louvorja/flute-app/issues/2)
+não impede o teste manual. Para declarar sucesso nos testes de busca/abertura
+remotas abaixo, use uma versão do Flute com esse fluxo funcional.
 
 ## 2. Buscar e abrir música pelo Sinalo — ponto 2 corrigido
 
@@ -82,8 +105,10 @@ neste teste. Não usar loop de cliques para tentar vencer erro.
    Leia a confirmação se houver roteiro existente. Confira dias e ordem.
 2. Para o vídeo, selecione a ocorrência → **Editar / vincular** → carregar
    Biblioteca → escolher MP4 → **Salvar item**.
-3. Para a música, selecione a ocorrência → **Editar / vincular** → pesquise no
-   Flute conectado → escolha o resultado correto → **Salvar item**. Um ID do
+3. Para a música, selecione a ocorrência → **Editar / vincular** → digite no
+   campo de busca com o Flute conectado. Confira a busca automática e o atalho
+   Enter. Clique **Vincular ao roteiro** no resultado correto → **Salvar item**.
+   A música não deve tocar. Um ID do
    arquivo importado não deve ligar uma música diferente automaticamente.
 4. Adicione nota/separador; adicione outra ocorrência do mesmo vídeo ou música.
    Suba/desça uma e remova só a repetição. Confira que o arquivo e o cadastro

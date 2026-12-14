@@ -7,7 +7,7 @@ public sealed record LiturgyItem(string Title, string Detail, LiturgyKind Kind, 
     public string Observation { get; init; } = "";
     public LiturgyPreset Preset { get; init; } = new();
     public string KindLabel => Kind switch { LiturgyKind.Video => "Vídeo da Biblioteca", LiturgyKind.Song => "Música no Flute", LiturgyKind.Note => "Anotação", LiturgyKind.Separator => "Separador", LiturgyKind.Timer => "Cronômetro", LiturgyKind.WorshipTimer => "Cronômetro de Culto", LiturgyKind.Raffle => "Sorteio", _ => "Referência não executável" };
-    public string Availability => Kind switch { LiturgyKind.Video => LibraryId is null ? "Vincule um vídeo" : "Vínculo salvo · validar arquivo ao reproduzir", LiturgyKind.Song => SongId is null ? "Vincule uma música" : "Vínculo salvo · requer Flute conectado", _ => KindLabel };
+    public string Availability => Kind switch { LiturgyKind.Video => LibraryId is null ? "Vincule um vídeo" : "Vínculo salvo · validar arquivo ao reproduzir", LiturgyKind.Song => SongId is null ? "Música sem vínculo · operação manual no Flute" : "Vínculo salvo · controle remoto ou operação manual", _ => KindLabel };
 }
 public sealed record LiturgyPreset(bool CountDown = true, int Minutes = 5, string Format = "hh:mm:ss", bool UseTargetTime = false,
     string TargetTime = "12:00", bool StopAtZero = true, bool Opening = true, bool FiveMinutes = true, bool OneMinute = true, int Volume = 70, int AnimationSeconds = 3);

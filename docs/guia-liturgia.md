@@ -1,6 +1,6 @@
 # Liturgia — guia do operador (candidata local)
 
-Esta evolução ainda não foi publicada. A versão pública continua sendo 1.6.0.
+Esta evolução da Liturgia ainda não foi publicada.
 A candidata inclui Liturgia em Debug e Release, sem exigir Visual Studio no
 produto final. Instalação e aceite na igreja ainda precisam de teste manual.
 
@@ -13,9 +13,17 @@ Existe um roteiro por perfil, com os dias da semana, não uma agenda por data.
 
 Use **Adicionar item**, escolha o tipo e preencha o título. Para vídeo, carregue
 a Biblioteca e selecione um cadastro. Para música, habilite a integração em
-Configurações e conecte o **Louvor JA Flute**, pesquise e confirme o resultado.
+Configurações e conecte o **Louvor JA Flute**. A busca funciona como na tela
+do Flute: digite o nome, número do hino ou trecho da letra; Enter ou **Pesquisar**
+consulta imediatamente. No resultado, clique **Vincular ao roteiro**.
+Selecionar a linha não vincula nem toca, e mudar a busca não desfaz a música
+já escolhida no rascunho. Confira o vínculo e use **Salvar item**.
 Os números importados do `.ja` não são associados automaticamente a músicas.
 Anotações e separadores são texto para o operador, não comandos de projeção.
+
+Se a busca não estiver disponível, selecione **Música no Flute**, preencha o
+título e salve sem vincular. Se já houver um vínculo, editar o título ou a
+observação o preserva; só escolher outro resultado troca a música vinculada.
 
 **Salvar item** confirma a inclusão/vinculação/edição. **Cancelar edição**
 descarta o rascunho. Ao navegar com rascunho, escolha Salvar, Descartar ou
@@ -33,6 +41,13 @@ ativo pelo painel global e a música pelos controles do Flute.
 - **Usar como atual**, **Anterior item** e **Próximo item** só movem o marcador.
 - **Reproduzir / abrir ferramenta** inicia o vídeo/música solicitado ou abre
   os controles de uma ferramenta na aba **Em operação**.
+- **Abrir Flute para operação manual** vale para músicas com ou sem vínculo.
+  Com a integração habilitada e o executável salvo, abre o Flute se estiver
+  fechado, sem esperar o servidor. Procure e inicie a música nele. Esse botão
+  não confirma reprodução, não marca o item atual e não avança o roteiro.
+- Encerre o som e a projeção no Flute antes de voltar à saída do Sinalo. Na
+  Liturgia, se não for possível consultar a saída, confirme que ela está livre
+  para aquela ação. Se houver apresentação ativa confirmada, o bloqueio permanece.
 - Abrir ferramenta não inicia cronômetro nem sorteia ninguém. Use **Aplicar
   configuração do item aberto** com a ferramenta parada, depois inicie nos
   controles compartilhados. Presets não substituem uma sessão ativa.
@@ -50,7 +65,9 @@ O vídeo usa a tela selecionada no Sinalo. A música e seus slides usam a saída
 configurada no Flute. Perder a conexão não significa que a música parou:
 reconecte ou encerre diretamente no Flute. “Abrir vídeo” na conversa com o operador
 significava abrir música/projeção; o contrato musical existente atende esse fluxo.
-Não é necessário modificar o Flute para esse uso.
+A busca e a abertura remotas no Flute 2.1.6 podem falhar por um problema no
+catálogo do Flute. Use a operação manual enquanto aguarda a
+[correção no Flute](https://github.com/louvorja/flute-app/issues/2).
 
 ## Vídeos por link
 
@@ -71,6 +88,6 @@ o arquivo com suporte e reabra, sem apagar dados por tentativa.
 
 Vídeo vinculado não significa arquivo garantido: o serviço valida ao reproduzir.
 Fixe na Biblioteca o que precisa proteger da limpeza. Flute fechado não impede
-editar títulos/observações de vínculos existentes ou usar vídeo local; novas
-buscas de música requerem conexão. Prepare o acervo musical no Flute antes de
+editar títulos/observações de vínculos existentes, criar itens manuais ou usar
+vídeo local; buscas remotas de música requerem conexão. Prepare o acervo no Flute antes de
 ficar sem internet. Não há download automático ao abrir ou importar Liturgia.

@@ -69,6 +69,80 @@ public sealed class LiturgyWorkspaceTests
         for(int i=0;i<System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);i++)
         {var child=System.Windows.Media.VisualTreeHelper.GetChild(root,i);yield return child;foreach(var nested in Descendants(child))yield return nested;}
     }
+    [Fact]
+    public void ManualSongShowsAnExplicitActionWithoutUsingTheRemoteAction()
+    {
+        Ui(async()=>
+        {
+            var root=Directory.CreateTempSubdirectory("sinalo-liturgy-manual-");
+            var main=new MainWindow();
+            var store=new LocalLiturgyStore(Path.Combine(root.FullName,"liturgia.json"));
+            await store.SaveAsync(new([new("Sábado",[new("Hino manual","",LiturgyKind.Song)])]));
+            var opened=new List<string>();
+            var model=new LiturgyViewModel(store)
+            {
+                Execute=_=>throw new InvalidOperationException("O modo manual não usa a ação remota."),
+                OpenFluteManually=item=>{opened.Add(item.Title);return Task.FromResult("Procure o hino no Flute.");}
+            };
+            var view=new LiturgyView(main,model);
+            var host=new Window{Width=740,Height=650,Content=view};
+            try
+            {
+                await model.LoadAsync();
+                host.Show();
+                var list=(ListBox)view.FindName("ItemList");
+                list.SelectedItem=Assert.Single(model.Items);
+                host.UpdateLayout();
+                var manual=Descendants(view).OfType<System.Windows.Controls.Button>().Single(b=>Equals(b.Tag,"manualFlute"));
+                var remote=Descendants(view).OfType<System.Windows.Controls.Button>().Single(b=>Equals(b.Tag,"execute"));
+                Assert.True(manual.IsVisible);
+                Assert.False(remote.IsEnabled);
+                manual.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                Assert.Equal("Hino manual",Assert.Single(opened));
+                Assert.Null(model.CurrentId);
+                Assert.Contains("Procure",model.Message);
+            }
+            finally {host.Close();main.Close();root.Delete(true);}
+        });
+    }
+    [Fact]
+    public void LiturgyUsesSharedDynamicSearchAndResultButtonLinksWithoutPlaying()
+    {
+        Ui(async() =>
+        {
+            var root = Directory.CreateTempSubdirectory("sinalo-liturgy-search-");
+            var main = new MainWindow();
+            var model = new LiturgyViewModel(new LocalLiturgyStore(Path.Combine(root.FullName,"liturgia.json")))
+                { SearchDelay = TimeSpan.FromMilliseconds(25) };
+            Sinalo.Application.LouvorJa.LouvorJaSong song = new(10,"Hino de teste","Autor",false);
+            model.SearchSongs = (query,_) => Task.FromResult<IReadOnlyList<Sinalo.Application.LouvorJa.LouvorJaSong>>(query=="Hino"?[song]:[]);
+            var view = new LiturgyView(main, model);
+            var host = new Window { Width=640,Height=650,Content=view };
+            host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source=new Uri("/Sinalo.App;component/VisualIdentity.xaml",UriKind.Relative) });
+            SystemThemeService.ApplyToResources(host.Resources,true);
+            try
+            {
+                host.Show(); await model.LoadAsync(); model.BeginEdit(true);
+                model.SelectedKind = model.Kinds.Single(k=>k.Kind==LiturgyKind.Song);
+                model.UpdateSongSearchAvailability(true,true);
+                var search=(FluteSongSearchView)view.FindName("SongSearch");
+                var input=(System.Windows.Controls.TextBox)search.FindName("SearchInput");
+                input.Text="Hino";
+                using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while(model.IsSearching || model.Songs.Count==0) await Task.Delay(10,timeout.Token);
+                host.UpdateLayout();
+                var button=Descendants(search).OfType<System.Windows.Controls.Button>().Single(b=>ReferenceEquals(b.CommandParameter,song));
+                Assert.Equal("Vincular ao roteiro",button.Content);
+                Assert.Same(model.OpenResultCommand,button.Command);
+                Assert.True(button.IsEnabled);
+                button.Command.Execute(button.CommandParameter);
+                Assert.Empty(model.Items); Assert.Null(model.CurrentId);
+                await model.SaveEditAsync();
+                Assert.Equal(song.Id,Assert.Single(model.Items).SongId);
+            }
+            finally { model.CancelEdit();host.Close();main.Close();root.Delete(true); }
+        });
+    }
     [Theory]
     [InlineData(false,640)]
     [InlineData(true,1100)]

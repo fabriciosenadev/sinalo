@@ -32,6 +32,7 @@ public partial class MainWindow
             // Stop synchronously before any await: shutdown must not wait for readiness.
             var pending = _louvorJaView?.DisposeAsync();
             _louvorJaView = null;
+            _liturgyView?.BindFluteSearch(null);
             if (pending is { } disposal) await disposal.ConfigureAwait(false);
         };
     }
@@ -61,6 +62,7 @@ public partial class MainWindow
                 LouvorJaWorkspaceHost.Content = null;
                 if (DataContext is HomeViewModel { IsLouvorJaWorkspace: true } home) home.SelectGeneralLibraryWorkspace();
                 var previous = _louvorJaView; _louvorJaView = null;
+                _liturgyView?.BindFluteSearch(null);
                 if (previous is not null) await previous.DisposeAsync();
                 if (error is not null && DataContext is HomeViewModel current) current.OperationMessage = error;
                 return;
@@ -77,6 +79,7 @@ public partial class MainWindow
                     || (DataContext as HomeViewModel)?.Raffle.IsAnimating == true
                     ? "Encerre o vídeo, a apresentação ou o áudio do cronômetro no Sinalo antes de iniciar/retomar a música no Louvor JA Flute." : null);
             _louvorJaView = view;
+            _liturgyView?.BindFluteSearch(view.Model);
             IntegrationNavigation.Visibility = Visibility.Visible;
             // Observe errors without holding the transition gate during the 30-second wait.
             _ = StartLouvorJaAsync(view, generation);

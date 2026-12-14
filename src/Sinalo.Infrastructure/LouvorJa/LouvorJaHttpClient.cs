@@ -13,20 +13,29 @@ public sealed class LouvorJaHttpClient(HttpClient http, Action<string>? diagnost
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(RequestTimeout);
-        diagnostic?.Invoke($"GET {path}");
+        var route = path.Split('?', 2)[0];
+        diagnostic?.Invoke($"GET {route}");
         try
         {
             using var response = await http.GetAsync(path, deadline.Token).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(deadline.Token).ConfigureAwait(false);
-            diagnostic?.Invoke($"HTTP {(int)response.StatusCode}: {body[..Math.Min(body.Length, 1200)]}");
+            diagnostic?.Invoke($"HTTP {(int)response.StatusCode} · {route}");
             response.EnsureSuccessStatusCode();
-            var document = JsonDocument.Parse(body);
-            if (!document.RootElement.TryGetProperty("status", out var status) || status.GetString() != "ok")
+            JsonDocument document;
+            try { document = JsonDocument.Parse(body); }
+            catch (JsonException error) { throw new InvalidDataException($"O Flute retornou uma resposta inválida em {route}.", error); }
+            if (document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String)
             {
-                document.Dispose();
-                throw new InvalidDataException("Resposta sem confirmação válida do protocolo.");
+                if (status.GetString() == "ok") return document;
+                if (status.GetString() == "error")
+                {
+                    document.Dispose();
+                    throw new LouvorJaRequestRejectedException($"O Flute respondeu, mas não conseguiu concluir a solicitação ({route}).");
+                }
             }
-            return document;
+            document.Dispose();
+            throw new InvalidDataException($"O Flute retornou uma resposta sem confirmação válida em {route}.");
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         { throw new TimeoutException("O Louvor JA excedeu o tempo limite da solicitação."); }
@@ -57,8 +66,14 @@ public sealed class LouvorJaHttpClient(HttpClient http, Action<string>? diagnost
                 data.TryGetProperty("bibleText", out var text) ? text.GetString() ?? "" : "", 0, 0, true, 0);
         return new(data.GetProperty("type").GetString()!, data.GetProperty("title").GetString()!,
             data.GetProperty("currentLyric").GetString()!, data.GetProperty("slideIndex").GetInt32(),
-            data.GetProperty("totalSlides").GetInt32(), data.GetProperty("isPaused").GetBoolean(), data.GetProperty("volume").GetInt32());
+            data.GetProperty("totalSlides").GetInt32(), data.GetProperty("isPaused").GetBoolean(), ReadVolume(data));
     }
+
+    private static int? ReadVolume(JsonElement data) =>
+        data.TryGetProperty("volume", out var volume) && volume.ValueKind == JsonValueKind.Number
+            && volume.TryGetDecimal(out var number) && number is >= 0 and <= 100
+            ? (int)Math.Round(number, MidpointRounding.AwayFromZero)
+            : null;
 
     public async Task OpenAsync(int id, LouvorJaMode mode, CancellationToken token = default)
     {

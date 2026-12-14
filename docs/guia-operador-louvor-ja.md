@@ -51,13 +51,13 @@ preparação do acervo pode precisar de internet.
 O Sinalo preenche automaticamente o caminho do perfil atual do Windows:
 
 ```text
-%LocalAppData%\Programs\Louvor JA\Louvor JA.exe
+%LocalAppData%\Programs\Louvor JA\Louvor JA Flute.exe
 ```
 
 Na máquina usada no desenvolvimento, isso corresponde a:
 
 ```text
-C:\Users\fabri\AppData\Local\Programs\Louvor JA\Louvor JA.exe
+C:\Users\fabri\AppData\Local\Programs\Louvor JA\Louvor JA Flute.exe
 ```
 
 **Não copie o nome fabri para outro computador.** Cada usuário tem seu próprio
@@ -66,13 +66,18 @@ perfil. Abra **Integrações > Louvor JA Flute** e confira o caminho preenchido.
 Se o Louvor JA estiver em outra pasta:
 
 1. Clique **Escolher executável…**.
-2. Localize e selecione **Louvor JA.exe**, não a pasta ou o desinstalador.
+2. Localize e selecione **Louvor JA Flute.exe** ou **Louvor JA.exe**, não a pasta ou o desinstalador.
 3. Confira a porta do servidor e clique **Salvar caminho e porta**.
 4. Se necessário, use **Restaurar caminho padrão** e salve novamente.
 
 Você também pode editar o campo manualmente. O programa verifica o nome do
 arquivo e sua existência ao salvar/abrir. A configuração é guardada neste perfil
 do Sinalo e retomada na próxima execução. Isso não move a instalação do Louvor JA.
+
+Se uma atualização renomear o executável, o Sinalo troca o caminho salvo apenas
+quando `Louvor JA.exe` sumir e `Louvor JA Flute.exe` existir na mesma pasta.
+Um caminho personalizado que ainda funciona é mantido. Se a instalação mudou
+de pasta, escolha o executável novamente. A porta e a habilitação não mudam.
 
 ## 3. Preparar o Louvor JA
 
@@ -116,6 +121,13 @@ O catálogo mostra uma indicação durante a busca e avisa quando não há resul
 Apagar o texto limpa resultados e seleção, sem consultar o catálogo inteiro.
 Pesquisar nunca abre nem reproduz uma música automaticamente.
 
+Na candidata, um servidor acessível não é confirmação de que a música abriu. Se
+o comando for recebido mas o estado não mudar, confira no Flute antes de repetir.
+Se a busca vier vazia ou a abertura não funcionar na 2.1.6, veja a
+[issue do Flute](https://github.com/louvorja/flute-app/issues/2) e use a
+[operação manual pela Liturgia](guia-liturgia.md). O volume indisponível ou inválido
+desativa apenas o ajuste de volume, mantendo os demais controles disponíveis.
+
 Abrir/conectar **não começa uma música**. Se o Louvor JA estiver fechado ao abrir
 o Sinalo, ele não será iniciado sem sua ação. O Sinalo acompanha o fechamento mesmo
 em outras telas e desabilita os controles automaticamente. Se você abrir outra
@@ -146,7 +158,7 @@ Alterar caminho ou porta também exige nova conexão explícita.
 | Situação | O que conferir |
 | --- | --- |
 | Louvor JA Flute não aparece | Atualize para Sinalo 1.6.0 ou superior, habilite-o em Configurações > Integrações e salve. |
-| Executável não encontrado | Selecione Louvor JA.exe em sua pasta de instalação e salve. Não use o caminho de outro usuário do Windows. |
+| Executável não encontrado | Selecione Louvor JA Flute.exe ou Louvor JA.exe na pasta de instalação e salve. Não use o caminho de outro usuário do Windows. |
 | Conexão recusada | Louvor JA aberto, servidor ativado e a mesma porta nos dois programas. |
 | Aberto, mas servidor indisponível após 30 segundos | Ative o servidor local no Louvor JA e clique Tentar conectar novamente. |
 | Não foi possível verificar o processo | Confira o caminho e execute ambos com o mesmo nível de permissão no Windows. |

@@ -7,6 +7,7 @@ using Sinalo.Application.LouvorJa;
 using Sinalo.Application.Monitors;
 using Sinalo.Application.Playback;
 using Sinalo.Infrastructure;
+using Sinalo.Infrastructure.LouvorJa;
 
 namespace Sinalo.App;
 
@@ -37,38 +38,48 @@ public partial class MainWindow
             var model=new LiturgyViewModel(new LocalLiturgyStore(Path.Combine(data,"liturgia.json"),Path.Combine(data,"liturgia-experimento.json")))
             {
                 ReadLibrary=async()=>Library is null?[]:await Library.AllMediaAsync(),
-                SearchSongs=async query=>
-                {
-                    var flute=LiturgyFlute;
-                    if(flute is not {CanEditSearch:true,IsSearching:false})throw new InvalidOperationException("Habilite/conecte o Louvor JA Flute e aguarde a consulta atual.");
-                    flute.Query=query;await flute.SearchCommand.ExecuteAsync(null);
-                    if(!ReferenceEquals(flute,LiturgyFlute)||!flute.IsConnected)throw new InvalidOperationException("A conexão com o Flute mudou. Pesquise novamente.");
-                    return flute.Songs.ToList();
-                },
                 Execute=ExecuteLiturgyAsync,
+                OpenFluteManually=OpenLiturgyFluteManuallyAsync,
                 ConfirmPending=()=>UiDialog.ChooseUnsavedChanges(this) switch {UiDialog.UnsavedChoice.Save=>LibraryEditDecision.Save,UiDialog.UnsavedChoice.Discard=>LibraryEditDecision.Discard,_=>LibraryEditDecision.Cancel}
             };
             _liturgyView=new(this,model);LiturgyWorkspaceHost.Content=_liturgyView;
+            _liturgyView.BindFluteSearch(LiturgyFlute);
         }
         (DataContext as HomeViewModel)?.SelectLiturgyWorkspace();
         await _liturgyView.Model.LoadAsync();
     }
-    internal async Task<string?> FluteConflictAsync()
+    private async Task<string> OpenLiturgyFluteManuallyAsync(LiturgyItem item)
+    {
+        var store = LouvorJaConfigurationStore;
+        var token = _louvorJaWindowLifetime.Token;
+        var saved = store is null ? null : await store.LoadAsync(token);
+        if (store is not null && saved?.Enabled == true)
+            (saved, _) = await store.LoadForConnectionAsync(token);
+        return await new LouvorJaManualLauncher(new WindowsLouvorJaProcessMonitor())
+            .OpenAsync(saved, item.SongName ?? item.Title, token);
+    }
+
+    internal async Task<string?> FluteConflictAsync(bool allowManualConfirmation = false)
     {
         if(LiturgyFlute is not {} flute)return null;
         if(flute.ConnectionState==LouvorJaConnectionState.Closed)return null;
-        if(!flute.IsConnected)return "Confirme no Louvor JA Flute que não há mídia tocando; reconecte ou desative a integração quando não estiver usando.";
-        if(!flute.CanRefresh)return "Aguarde o comando em andamento no Flute.";
-        await flute.RefreshCommand.ExecuteAsync(null);
-        return !flute.IsConnected||flute.State?.Type!="idle"?"Encerre a apresentação no Flute antes de usar a saída do Sinalo.":null;
+        if(flute.IsWorking||flute.IsOpeningSong)return "Aguarde o comando em andamento no Flute.";
+        if(flute.CanRefresh)await flute.RefreshCommand.ExecuteAsync(null);
+        if(flute.ConnectionState==LouvorJaConnectionState.Closed)return null;
+        var conflict = LiturgyFluteOutputGuard.Check(flute.State,allowManualConfirmation ? () => UiDialog.Confirm(this,
+            "Conferir a saída do Flute",
+            "O Sinalo não conseguiu verificar o Flute. Confira se não há som nem projeção ativa antes de usar a saída do Sinalo. A confirmação vale só para esta ação.",
+            "Confirmei · continuar") : null);
+        // A consulta em segundo plano pode voltar com mídia ativa enquanto o diálogo está aberto.
+        return conflict ?? (flute.State is {Type:not "idle"} active ? LiturgyFluteOutputGuard.Check(active) : null);
     }
     internal async Task<string> PlayLiturgyVideoAsync(string id)=>(await PlayLocalMediaAsync(id)).Message;
-    private async Task<PlaybackResult> PlayLocalMediaAsync(string id)
+    private async Task<PlaybackResult> PlayLocalMediaAsync(string id,bool allowManualConfirmation=false)
     {
         if(Library is null||DataContext is not HomeViewModel {SelectedPlaybackScreen:{} screen} home)return new(false,"Selecione uma tela de saída no Sinalo.");
         if(home.WorshipTimer.CanControlAudio||home.IsPresentationOpen||home.Timer.IsRunning||home.WorshipTimer.IsRunning||home.Raffle.IsAnimating)return new(false,"Encerre as ferramentas, o áudio e a projeção antes de reproduzir.");
         if(Playback?.Snapshot.IsActive==true)return new(false,"Encerre o vídeo ativo antes de abrir outro.");
-        if(await FluteConflictAsync() is {} conflict)return new(false,conflict);
+        if(await FluteConflictAsync(allowManualConfirmation) is {} conflict)return new(false,conflict);
         var options=new PlaybackLaunchOptions(screen.ScreenNumber);
         if(MonitorService is not null)
         {
@@ -81,9 +92,9 @@ public partial class MainWindow
     private async Task<string> ExecuteLiturgyAsync(LiturgyItem item)
     {
         var dispatcher=_liturgyDispatcher??=new LiturgyActionDispatcher(async id=>
-            {var playback=await PlayLocalMediaAsync(id);return new(playback.Started,playback.Message);},async (id,title)=>
+            {var playback=await PlayLocalMediaAsync(id,allowManualConfirmation:true);return new(playback.Started,playback.Message);},async (id,title)=>
             {
-                if(LiturgyFlute is not {IsConnected:true} flute)return new(false,"Habilite e conecte o Louvor JA Flute para reproduzir a música.");
+                if(LiturgyFlute is not {IsConnected:true} flute)return new(false,"O Flute não está conectado. Use Abrir Flute para operação manual.");
                 var sequence=flute.ConfirmedOpenSequence;
                 await flute.OpenSongAsync(new(id,title,"",false),LouvorJaMode.Sung);
                 return new(flute.ConfirmedOpenSequence>sequence,flute.Message);
@@ -128,7 +139,7 @@ public partial class MainWindow
             home.IsPresentationOpen&&_presentationSceneKind!=kind?"Feche a projeção da outra ferramenta antes de continuar.":
             kind!="timer"&&home.Timer.IsRunning?"Pause o Cronômetro antes de iniciar outro recurso.":
             kind!="worship"&&(home.WorshipTimer.IsRunning||home.WorshipTimer.CanControlAudio)?"Desligue o Cronômetro de Culto e pare seu áudio antes de iniciar outro recurso.":
-            kind!="raffle"&&home.Raffle.IsAnimating?"Aguarde o sorteio terminar.":await FluteConflictAsync();
+            kind!="raffle"&&home.Raffle.IsAnimating?"Aguarde o sorteio terminar.":await FluteConflictAsync(home.IsLiturgyWorkspace);
         if(reason is not null){home.OperationMessage=reason;if(_liturgyView is not null)_liturgyView.Model.Message=reason;return false;}
         return true;
     }

@@ -9,12 +9,14 @@ public sealed class WindowsLouvorJaProcessMonitor : ILouvorJaProcessMonitor
     private int? _trackedProcess;
     public Task<LouvorJaProcessObservation> InspectAsync(string executable, CancellationToken token = default) => Task.Run(() =>
     {
-        var path = Path.GetFullPath(Environment.ExpandEnvironmentVariables(executable.Trim()));
-        if (path.StartsWith(@"\\", StringComparison.Ordinal) || !Path.GetFileName(path).Equals("Louvor JA.exe", StringComparison.OrdinalIgnoreCase))
-            return new LouvorJaProcessObservation(LouvorJaProcessState.Unknown, Detail: "Selecione um executável local Louvor JA.exe.");
+        var path = LouvorJaExecutable.Normalize(executable);
+        if (!LouvorJaExecutable.IsSupported(path))
+            return new LouvorJaProcessObservation(LouvorJaProcessState.Unknown, Detail: $"Selecione um executável local: {LouvorJaExecutable.FluteName} ou {LouvorJaExecutable.LegacyName}.");
+        if (!File.Exists(path))
+            return new LouvorJaProcessObservation(LouvorJaProcessState.Unknown, Detail: "Não foi possível acessar o executável configurado. Use Escolher executável e salve o caminho.");
         var uncertain = false;
         int? match = null;
-        foreach (var process in Process.GetProcessesByName("Louvor JA"))
+        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
         {
             using (process)
             {

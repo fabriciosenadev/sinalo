@@ -344,6 +344,12 @@ legado. O store compartilhado serializa leitura/modificação/escrita de habilit
 e conexão, preservando os demais campos e substituindo o arquivo atomicamente.
 Não há migração SQLite. Habilitar não exige instalação/servidor disponível.
 
+A preparação da conexão aceita `Louvor JA.exe` e `Louvor JA Flute.exe`. O
+monitor procura o processo pelo nome do arquivo configurado e confirma o caminho
+completo. O carregamento para conexão só atualiza o caminho persistido se confirmar
+que o nome antigo não existe mais e que o novo já existe na mesma pasta; a porta
+e a habilitação são preservadas. Ler apenas a preferência de habilitação não grava.
+
 `MainWindow.LouvorJa` só cria View/sessão quando habilitada; desativada não há
 monitoramento de processo ou HTTP. Transições invalidam gerações e descartam
 recursos sem manter o gate preso durante a espera de prontidão. Desativação
@@ -355,6 +361,21 @@ Ver guia e relatório em `docs/experimento-louvor-ja.md` antes da publicação.
 ### Liturgia e operação integrada — candidata local não publicada
 
 `ILiturgyStore` e `LiturgyEditor` separam importação/persistência das Views.
+`FluteSongSearchView` é reutilizada no Flute e no editor da Liturgia. Ambas as
+buscas usam a mesma sessão e o mesmo controle de acesso ao transporte; texto,
+resultados e seleção pertencem a cada tela. O comando do editor guarda o
+vínculo no rascunho sem enviar um comando de abertura ao Flute.
+Um item de música pode não ter ID: nesse caso é operado manualmente. A ação
+manual também atende itens vinculados, usa o executável salvo e inicia apenas o
+processo se estiver fechado, sem depender do HTTP e sem iniciar a música ou
+mover o marcador. Para voltar à saída do Sinalo, uma apresentação do Flute
+confirmadamente ativa bloqueia a ação; se não puder ser verificada na Liturgia, a
+confirmação do operador vale somente para aquela ação.
+`LouvorJaHttpClient` aceita volume numérico entre 0 e 100, inclusive decimal,
+arredondado para a interface. Volume ausente ou inválido desabilita só esse
+controle. O diagnóstico registra rotas sem parâmetros e códigos HTTP, sem
+copiar respostas com dados do catálogo ou letras. O SQLite do Flute fica fora
+da integração.
 `LocalLiturgyStore` grava envelope de schema 1 em `data/liturgia.json` por troca
 atômica e backup, migrando `liturgia-experimento.json` somente quando não há
 definitivo. Ocorrências têm IDs próprios e presets tipados; execução é transitória.

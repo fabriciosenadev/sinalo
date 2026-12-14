@@ -112,10 +112,12 @@ Importados não passam a ter limpeza de fonte só porque foram alocados num prog
 
 - Roteiro de um perfil contém dias e ocorrências com IDs próprios. Repetir mídia
   não duplica seu arquivo; remover ocorrência não apaga o cadastro ou a mídia.
-- Tipos: vídeo da Biblioteca, música confirmada no Flute, anotação, separador,
+- Tipos: vídeo da Biblioteca, música manual ou vinculada no Flute, anotação, separador,
   cronômetro, cronômetro de culto, sorteio e referência não executável.
 - Preset é preparação, não execução. Atual/próximo são marcadores manuais, não
   comandos; selecionar, salvar, avançar, importar e reabrir não iniciam recursos.
+- Uma música sem ID usa o título do roteiro como referência manual. Abrir o Flute
+  manualmente não executa a música, não substitui o vínculo e não altera atual/próximo.
 - O sorteio compartilha participantes da sessão; não os salva no roteiro.
   Vídeos vinculados seguem a política de limpeza/fixação da Biblioteca.
 - Definitivo versionado prevalece sobre experimental. Dados inválidos/futuros

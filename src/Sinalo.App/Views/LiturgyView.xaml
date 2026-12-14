@@ -16,7 +16,8 @@
     <WrapPanel Grid.Row="1" Margin="0,8,0,0" IsEnabled="{Binding CanWrite}">
      <WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><DataTrigger Binding="{Binding IsEditing}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></WrapPanel.Style>
      <Button Content="Adicionar item" Tag="add" Click="Action_Click"/><Button Content="Editar / vincular" Tag="edit" Click="Action_Click"/><Button Content="Subir" Tag="up" Click="Action_Click"/><Button Content="Descer" Tag="down" Click="Action_Click"/><Button Content="Remover item" Tag="remove" Click="Action_Click"/>
-     <Button Content="Usar como atual" Tag="current" Click="Action_Click"/><Button Content="Reproduzir / abrir ferramenta" Tag="execute" Click="Action_Click" Style="{DynamicResource Button.Primary}"/>
+     <Button Content="Usar como atual" Tag="current" Click="Action_Click"/><Button Content="Reproduzir / abrir ferramenta" Tag="execute" Click="Action_Click" IsEnabled="{Binding CanExecuteSelected}" Style="{DynamicResource Button.Primary}"/>
+     <Button Content="Abrir Flute para operação manual" Tag="manualFlute" Click="Action_Click" Visibility="{Binding IsSongSelected, Converter={StaticResource Visible}}"/>
     </WrapPanel>
     <Border Grid.Row="0" Grid.RowSpan="3" Visibility="{Binding IsEditing, Converter={StaticResource Visible}}" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" Padding="12" Margin="0,8,0,0">
      <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -25,7 +26,10 @@
        <TextBlock Text="Título no roteiro" Margin="0,8,0,4"/><TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="2048"/>
        <TextBlock Text="Anotação / observação (texto simples)" Margin="0,8,0,4"/><TextBox Text="{Binding Observation, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="65" MaxLength="2048"/>
        <StackPanel Visibility="{Binding IsVideo, Converter={StaticResource Visible}}"><Button Content="Carregar vídeos da Biblioteca" Tag="videos" Click="Action_Click" HorizontalAlignment="Left"/><ComboBox ItemsSource="{Binding Videos}" SelectedItem="{Binding SelectedVideo}" DisplayMemberPath="Name"/><TextBlock Text="O arquivo será validado ao reproduzir. Remover do roteiro não apaga o vídeo." TextWrapping="Wrap"/></StackPanel>
-       <StackPanel Visibility="{Binding IsSong, Converter={StaticResource Visible}}"><TextBlock Text="Pesquisar música no Flute conectado"/><DockPanel><Button DockPanel.Dock="Right" Content="Buscar" Tag="search" Click="Action_Click"/><TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"/></DockPanel><ComboBox ItemsSource="{Binding Songs}" SelectedItem="{Binding SelectedSong}" DisplayMemberPath="Name"/></StackPanel>
+       <StackPanel Visibility="{Binding IsSong, Converter={StaticResource Visible}}" Margin="0,12,0,0">
+        <local:FluteSongSearchView x:Name="SongSearch"/>
+        <TextBlock Text="{Binding SongLinkStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"/>
+       </StackPanel>
        <StackPanel Visibility="{Binding IsTool, Converter={StaticResource Visible}}">
         <TextBlock Text="Configuração preparada — só será aplicada por comando explícito" FontWeight="SemiBold" Margin="0,12,0,4"/>
         <WrapPanel Visibility="{Binding IsTimer, Converter={StaticResource Visible}}"><CheckBox Content="Cronômetro regressivo" IsChecked="{Binding CountDown}" Margin="0,0,12,0"/><ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding DisplayFormat}" Width="160"/></WrapPanel>

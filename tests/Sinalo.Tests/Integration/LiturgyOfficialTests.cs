@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using Sinalo.Application.Liturgy;
+using Sinalo.Application.LouvorJa;
 using Sinalo.Infrastructure;
 using Sinalo.App.ViewModels;
 
@@ -20,6 +21,7 @@ public sealed class LiturgyOfficialTests
     {
         var finish=new TaskCompletionSource<LiturgyActionResult>();var dispatcher=new LiturgyActionDispatcher(_=>finish.Task,(_,_)=>finish.Task,_=>finish.Task);
         Assert.False((await dispatcher.ExecuteAsync(new("Missing","",LiturgyKind.Video))).Started);
+        Assert.Contains("operação manual",(await dispatcher.ExecuteAsync(new("Hino","",LiturgyKind.Song))).Message);
         var first=dispatcher.ExecuteAsync(new("Video","",LiturgyKind.Video,"id"));Assert.False((await dispatcher.ExecuteAsync(new("Outra","",LiturgyKind.Video,"id2"))).Started);
         finish.SetResult(new(true,"OK"));Assert.True((await first).Started);
     }
@@ -115,7 +117,8 @@ public sealed class LiturgyOfficialTests
     {
         using var f=new Fixture();var vm=new LiturgyViewModel(f.Store);await vm.LoadAsync();
         vm.BeginEdit(true);vm.Title="Sem vínculo";await vm.SaveEditAsync();Assert.True(vm.IsEditing);Assert.Empty(vm.Items);
-        vm.SelectedKind=vm.Kinds.Single(x=>x.Kind==LiturgyKind.Song);await vm.SaveEditAsync();Assert.True(vm.IsEditing);
+        vm.SelectedKind=vm.Kinds.Single(x=>x.Kind==LiturgyKind.Song);vm.Title="";await vm.SaveEditAsync();Assert.True(vm.IsEditing);
+        vm.Title="Nota";
         vm.SelectedKind=vm.Kinds.Single(x=>x.Kind==LiturgyKind.Note);vm.Observation="";await vm.SaveEditAsync();Assert.True(vm.IsEditing);
         vm.Observation="texto";vm.Minutes="inválido";await vm.SaveEditAsync();Assert.True(vm.IsEditing);vm.CancelEdit();Assert.False(vm.IsEditing);
         await File.WriteAllTextAsync(f.File,"inválido");var protectedVm=new LiturgyViewModel(f.Store);await protectedVm.LoadAsync();Assert.False(protectedVm.CanWrite);
@@ -126,10 +129,92 @@ public sealed class LiturgyOfficialTests
         using var f=new Fixture();var vm=new LiturgyViewModel(f.Store);await vm.LoadAsync();
         var source=Path.Combine(f.Root,"x.ja");await File.WriteAllTextAsync(source,"[Geral]\n7=a\n[a]\ntipo=musica\nitem=Hino");await vm.ImportAsync(source,()=>true);var id=vm.Items[0].Id;
         await vm.ImportAsync(source,()=>false);Assert.Equal(id,vm.Items[0].Id);await vm.NewAsync(()=>false);Assert.Single(vm.Items);await vm.NewAsync(()=>true);Assert.Empty(vm.Items);
-        vm.Query="Busca";await vm.SearchAsync();Assert.Contains("Flute",vm.Message);
-        vm.Query="";await vm.SearchAsync();Assert.Contains("Informe",vm.Message);
         await vm.LoadVideosAsync();Assert.Empty(vm.Videos);
-        var result=new TaskCompletionSource<IReadOnlyList<Sinalo.Application.LouvorJa.LouvorJaSong>>();vm.Query="Hino";vm.SearchSongs=_=>result.Task;
-        var task=vm.SearchAsync();vm.SelectDay("Domingo");result.SetResult([new(1,"Antigo","",false)]);await task;Assert.Empty(vm.Songs);
+        vm.BeginEdit(true);vm.SelectedKind=vm.Kinds.Single(x=>x.Kind==LiturgyKind.Song);
+        Assert.Contains("Flute",vm.SearchStatus);Assert.False(vm.SearchCommand.CanExecute(null));
+        var result=new TaskCompletionSource<IReadOnlyList<Sinalo.Application.LouvorJa.LouvorJaSong>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.SearchSongs=(_,_)=>result.Task;vm.UpdateSongSearchAvailability(true,true);vm.Query="Hino";
+        var task=vm.SearchCommand.ExecuteAsync(null);vm.SelectDay("Domingo");result.SetResult([new(1,"Antigo","",false)]);await task;Assert.Empty(vm.Songs);
+    }
+
+    [Fact]
+    public async Task LatestSearchWinsAndOnlyExplicitLinkIsSavedWithoutPlayback()
+    {
+        using var f=new Fixture();
+        var vm=new LiturgyViewModel(f.Store){SearchDelay=TimeSpan.FromSeconds(20)};
+        var old=new TaskCompletionSource<IReadOnlyList<Sinalo.Application.LouvorJa.LouvorJaSong>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Sinalo.Application.LouvorJa.LouvorJaSong correct=new(2,"Hino correto","Autor",false);
+        var executions=0;vm.Execute=_=>{executions++;return Task.FromResult("");};
+        vm.SearchSongs=(query,_)=>query=="antigo"?old.Task:Task.FromResult<IReadOnlyList<Sinalo.Application.LouvorJa.LouvorJaSong>>([correct]);
+        vm.UpdateSongSearchAvailability(true,true);
+        vm.BeginEdit(true);vm.SelectedKind=vm.Kinds.Single(x=>x.Kind==LiturgyKind.Song);
+        vm.Query="antigo";var oldRequest=vm.SearchCommand.ExecuteAsync(null);
+        vm.Query="novo";await vm.SearchCommand.ExecuteAsync(null);
+        old.SetResult([new(1,"Hino antigo","",false)]);await oldRequest;
+        Assert.Equal(correct,Assert.Single(vm.Songs));
+        vm.SelectedSong=correct;await vm.SaveEditAsync();Assert.True(vm.IsEditing);Assert.Empty(vm.Items);
+        vm.OpenResultCommand.Execute(correct);Assert.Contains(correct.Name,vm.SongLinkStatus);
+        vm.Query="";Assert.Empty(vm.Songs);
+        await vm.SaveEditAsync();
+        Assert.Equal(correct.Id,Assert.Single(vm.Items).SongId);
+        Assert.Equal(0,executions);
+    }
+
+    [Fact]
+    public async Task ManualSongWithoutLinkPersists_AndManualActionNeverChangesAnExistingBindingOrCurrentItem()
+    {
+        using var f=new Fixture();
+        var linked=new LiturgyItem("Hino vinculado","",LiturgyKind.Song,SongId:305,SongName:"Castelo Forte");
+        await f.Store.SaveAsync(new([new("Sábado",[linked])]));
+        var vm=new LiturgyViewModel(f.Store);
+        var played=0;
+        var manual=new List<LiturgyItem>();
+        vm.Execute=_=>{played++;return Task.FromResult("reprodução");};
+        vm.OpenFluteManually=item=>{manual.Add(item);return Task.FromResult("Operação manual");};
+        await vm.LoadAsync();
+        vm.SelectItem(linked);
+        vm.MarkCurrent();
+        await vm.OpenFluteManuallyAsync();
+        vm.BeginEdit(false);
+        vm.Observation="Abrir manualmente, se necessário";
+        await vm.SaveEditAsync();
+        vm.BeginEdit(true);
+        vm.SelectedKind=vm.Kinds.Single(x=>x.Kind==LiturgyKind.Song);
+        vm.Title="Hino manual";
+        await vm.SaveEditAsync();
+        Assert.False(vm.IsEditing);
+        Assert.False(vm.CanExecuteSelected);
+        await vm.ExecuteAsync();
+        await vm.OpenFluteManuallyAsync();
+        Assert.Equal(linked.Id,vm.CurrentId);
+        Assert.Equal(0,played);
+        Assert.Equal(2,manual.Count);
+        Assert.Null(manual[1].SongId);
+
+        var restored=new LiturgyViewModel(f.Store);
+        await restored.LoadAsync();
+        Assert.Collection(restored.Items, first=>
+        {
+            Assert.Equal(linked.Id,first.Id);
+            Assert.Equal(305,first.SongId);
+            Assert.Equal("Castelo Forte",first.SongName);
+        }, second=>
+        {
+            Assert.Equal("Hino manual",second.Title);
+            Assert.Null(second.SongId);
+        });
+    }
+
+    [Fact]
+    public void UnknownOutputAsksEachTimeButNeverOverridesKnownPresentation()
+    {
+        var prompts=0;
+        bool Confirm(){prompts++;return prompts==1;}
+        Assert.Null(LiturgyFluteOutputGuard.Check(null,Confirm));
+        Assert.NotNull(LiturgyFluteOutputGuard.Check(null,Confirm));
+        Assert.NotNull(LiturgyFluteOutputGuard.Check(null));
+        Assert.NotNull(LiturgyFluteOutputGuard.Check(new("media","Hino","",0,2,false,null),Confirm));
+        Assert.Null(LiturgyFluteOutputGuard.Check(new("idle","","",0,0,true,null),Confirm));
+        Assert.Equal(2,prompts);
     }
 }

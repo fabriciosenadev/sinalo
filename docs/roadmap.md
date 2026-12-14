@@ -17,6 +17,10 @@ As cinco frentes têm implementação candidata; o item 2 significa abrir músic
 Aceite instalado/igreja continua pendente. Foi retirada a falsa pendência de
 outro contrato de vídeos: o usuário confirmou que se referia à abertura de música.
 
+Contingência em validação local: a Liturgia permite música manual, sem perder
+vínculos; o executável pode ter o nome novo ou antigo. Busca e abertura remotas
+no Flute 2.1.6 ainda dependem da [correção no Flute](https://github.com/louvorja/flute-app/issues/2).
+
 Ordem de execução e validação no [plano integrado da frente](../../Sinalo-specs/plano-integrado-liturgia-flute.md):
 C0 preparação → C1 oficialização → C2 Flute (músicas) → C3 vídeo por link →
 C4 editor → C5 operação → C6 aceite conjunto. São 33 tarefas já especificadas,

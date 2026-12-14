@@ -161,7 +161,8 @@ public sealed class LouvorJaExperimentTests
                     Assert.True(((ProgressBar)view.FindName("OperationProgress")).IsIndeterminate);
                     Assert.False(((ComboBox)view.FindName("ScenarioSelector")).IsEnabled);
                     await operation;
-                    var input = (System.Windows.Controls.TextBox)view.FindName("SearchInput");
+                    var search = (Sinalo.App.Views.FluteSongSearchView)view.FindName("SongSearch");
+                    var input = (System.Windows.Controls.TextBox)search.FindName("SearchInput");
                     input.Text = "inexistente";
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.DataBind);
                     Assert.True(model.IsSearching); Assert.True(input.IsEnabled);
@@ -175,7 +176,7 @@ public sealed class LouvorJaExperimentTests
                     await model.OpenCommand.ExecuteAsync(null);
                     window.UpdateLayout();
                     Assert.True(model.CanControl);
-                    Assert.Equal(3, ((ListBox)view.FindName("SongList")).Items.Count);
+                    Assert.Equal(3, ((ListBox)search.FindName("SongList")).Items.Count);
                     Assert.Contains("observado", model.Message);
                     Assert.False(((ProgressBar)view.FindName("OperationProgress")).IsVisible);
                     var output = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../../TestResults/louvor-ja"));

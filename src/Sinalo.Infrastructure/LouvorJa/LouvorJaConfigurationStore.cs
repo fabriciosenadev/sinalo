@@ -13,6 +13,21 @@ public sealed class LouvorJaConfigurationStore(ISinaloPathService paths) : ILouv
         try { return await ReadAsync(token).ConfigureAwait(false); }
         finally { _gate.Release(); }
     }
+    public async Task<(LouvorJaConfiguration? Configuration, bool Migrated)> LoadForConnectionAsync(CancellationToken token = default)
+    {
+        await _gate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            var saved = await ReadAsync(token).ConfigureAwait(false);
+            if (saved is null) return (null, false);
+            var replacement = LouvorJaExecutable.FindSameFolderReplacement(saved.ExecutablePath);
+            if (replacement is null) return (saved, false);
+            var migrated = saved with { ExecutablePath = replacement };
+            await WriteAsync(migrated, token).ConfigureAwait(false);
+            return (migrated, true);
+        }
+        finally { _gate.Release(); }
+    }
     private async Task<LouvorJaConfiguration?> ReadAsync(CancellationToken token)
     {
         FileStream stream;
@@ -39,9 +54,7 @@ public sealed class LouvorJaConfigurationStore(ISinaloPathService paths) : ILouv
     public async Task SaveAsync(LouvorJaConfiguration configuration, CancellationToken token = default)
     {
         if (configuration.Port is < 1 or > 65535) throw new ArgumentException("Informe uma porta entre 1 e 65535.");
-        var executable = Path.GetFullPath(Environment.ExpandEnvironmentVariables(configuration.ExecutablePath.Trim()));
-        if (executable.StartsWith(@"\\", StringComparison.Ordinal) || !Path.GetFileName(executable).Equals("Louvor JA.exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(executable))
-            throw new FileNotFoundException("Selecione o arquivo Louvor JA.exe instalado, não apenas a pasta.");
+        var executable = LouvorJaExecutable.RequireExisting(configuration.ExecutablePath);
         await _gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
