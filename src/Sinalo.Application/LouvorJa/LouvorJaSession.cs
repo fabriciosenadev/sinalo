@@ -142,7 +142,7 @@ public sealed class LouvorJaSession(ILouvorJaProcessMonitor processes, Func<int,
                             await client.ConnectAsync(deadline.Token).ConfigureAwait(false);
                             var state = await client.GetStateAsync(deadline.Token).ConfigureAwait(false);
                             deadline.Token.ThrowIfCancellationRequested();
-                            Publish(LouvorJaConnectionState.Connected, "Louvor JA conectado e pronto para controle.", captured.Revision, state); return;
+                            Publish(LouvorJaConnectionState.Connected, "Servidor do Louvor JA acessível. A execução de cada comando será conferida pelo estado.", captured.Revision, state); return;
                         }
                         catch (OperationCanceledException) { throw; }
                         catch (Exception error) { lastError = error; }
@@ -156,7 +156,9 @@ public sealed class LouvorJaSession(ILouvorJaProcessMonitor processes, Func<int,
             {
                 Publish(process.State == LouvorJaProcessState.Closed ? LouvorJaConnectionState.Closed : LouvorJaConnectionState.Unavailable,
                     process.State == LouvorJaProcessState.Closed ? "O Louvor JA não iniciou no prazo. Confira o executável."
-                        : "Louvor JA aberto, mas o servidor de controle está indisponível. Ative-o em Configurações > Transmissão e confira a porta. " + lastError?.Message,
+                        : lastError is InvalidDataException or LouvorJaRequestRejectedException
+                            ? "O servidor do Flute respondeu, mas não foi possível validar o protocolo. " + lastError.Message
+                            : "Louvor JA aberto, mas o servidor de controle está indisponível. Ative-o em Configurações > Transmissão e confira a porta. " + lastError?.Message,
                     captured.Revision);
             }
         }
@@ -208,7 +210,7 @@ public sealed class LouvorJaSession(ILouvorJaProcessMonitor processes, Func<int,
                 var client = Client(captured.Revision, captured.Configuration.Port);
                 await client.ConnectAsync(linked.Token).ConfigureAwait(false);
                 var state = ObserveContent ? await client.GetStateAsync(linked.Token).ConfigureAwait(false) : Current.Presentation;
-                Publish(LouvorJaConnectionState.Connected, "Louvor JA conectado e pronto para controle.", captured.Revision, state);
+                Publish(LouvorJaConnectionState.Connected, "Servidor do Louvor JA acessível.", captured.Revision, state);
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception error) { Publish(LouvorJaConnectionState.Lost, "Conexão perdida; o processo continua aberto. Confira o servidor e tente conectar novamente. " + error.Message, captured.Revision); }
@@ -237,10 +239,11 @@ public sealed class LouvorJaSession(ILouvorJaProcessMonitor processes, Func<int,
             var result = await action(Client(captured.Revision, captured.Configuration.Port), linked.Token).ConfigureAwait(false);
             linked.Token.ThrowIfCancellationRequested();
             if (publishContent && result is LouvorJaState state)
-                Publish(LouvorJaConnectionState.Connected, "Louvor JA conectado e pronto para controle.", captured.Revision, state);
+                Publish(LouvorJaConnectionState.Connected, "Servidor do Louvor JA acessível.", captured.Revision, state);
             return result;
         }
         catch (OperationCanceledException) { throw; }
+        catch (LouvorJaRequestRejectedException) { throw; }
         catch (Exception error)
         {
             if (linked.IsCancellationRequested) throw new OperationCanceledException(linked.Token);

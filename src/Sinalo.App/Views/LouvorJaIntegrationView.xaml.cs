@@ -42,7 +42,7 @@ public partial class LouvorJaIntegrationView : System.Windows.Controls.UserContr
     private void ChooseExecutable_Click(object sender, RoutedEventArgs e)
     {
         if (!Model.CanConnect) return;
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Selecione o Louvor JA.exe instalado", Filter = "Louvor JA (Louvor JA.exe)|Louvor JA.exe", CheckFileExists = true, Multiselect = false };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Selecione o executável do Louvor JA Flute instalado", Filter = "Louvor JA Flute (Louvor JA Flute.exe; Louvor JA.exe)|Louvor JA Flute.exe;Louvor JA.exe", CheckFileExists = true, Multiselect = false };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) Model.ExecutablePath = dialog.FileName;
     }
     public Task InitializeSessionAsync() { _startupRequested = true; return Model.InitializeSessionAsync(); }

@@ -4,6 +4,15 @@ Este documento descreve mudanças percebidas por quem usa o Sinalo. Alterações
 internas de bibliotecas, testes e automação só aparecem quando tiverem impacto
 direto na instalação ou no uso do aplicativo.
 
+## 1.6.2 - 14/12/2026
+
+### Correção da integração com Louvor JA Flute
+
+- O Sinalo aceita o nome antigo e o novo do executável do Flute. Caminhos válidos são mantidos; se a instalação mudou de pasta, selecione o novo executável no painel de integração.
+- A conexão aceita o volume decimal retornado pelo Flute atualizado. A falta de um volume válido não interrompe a conexão nem os demais controles.
+- Os avisos distinguem um pedido recusado pelo Flute de uma falha de conexão.
+- O instalador usa o pacote versionado do FFmpeg 9.1 para mesclar vídeo e áudio em downloads por link.
+
 ## 1.6.1 - 05/12/2026
 
 ### Correção da tela de reprodução

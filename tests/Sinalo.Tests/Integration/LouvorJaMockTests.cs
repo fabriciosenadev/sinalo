@@ -37,7 +37,8 @@ public sealed class LouvorJaMockTests
         Assert.Equal(73, (await client.GetStateAsync()).Volume);
         await client.SendAsync(LouvorJaCommand.Close);
         Assert.Equal("idle", (await client.GetStateAsync()).Type);
-        Assert.Contains(log, x => x.Contains($"tag={(int)mode}"));
+        Assert.Contains("GET api/open-song", log);
+        Assert.DoesNotContain(log, x => x.Contains("tag="));
         using var missing = await http.GetAsync("api/not-supported");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.OpenAsync(0, mode));

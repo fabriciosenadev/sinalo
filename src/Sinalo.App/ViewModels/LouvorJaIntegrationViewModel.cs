@@ -108,6 +108,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     public bool CanSearch => CanEditSearch && !string.IsNullOrWhiteSpace(Query);
     public bool CanOpen => IsConnected && !IsWorking && !IsSearching && SelectedSong is not null && (SelectedMode.Mode != LouvorJaMode.Instrumental || SelectedSong.HasInstrumental);
     public bool CanControl => IsConnected && !IsWorking && State?.Type == "media";
+    public bool CanSetVolume => CanControl && State?.Volume is not null;
     public bool CanRefresh => IsConnected && !IsWorking;
     public bool CanNext => CanControl && State!.SlideIndex < State.TotalSlides - 1;
     public bool CanPrevious => CanControl && State!.SlideIndex > 0;
@@ -118,14 +119,14 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
             LouvorJaConnectionState.Closed => "Louvor JA fechado",
             LouvorJaConnectionState.Waiting => "Aguardando o Louvor JA ficar pronto…",
             LouvorJaConnectionState.Unavailable => "Louvor JA aberto · servidor de controle indisponível",
-            LouvorJaConnectionState.Connected => "Louvor JA conectado e pronto",
+            LouvorJaConnectionState.Connected => "Louvor JA · servidor acessível",
             LouvorJaConnectionState.Lost => "Louvor JA aberto · comunicação perdida",
             LouvorJaConnectionState.ManualDisconnected => "Desconectado pelo operador · reconexão automática suspensa",
             LouvorJaConnectionState.Unknown => "Não foi possível verificar o Louvor JA",
             _ => "Conexão ainda não verificada"
         };
     public string PresentationTitle => State is { Type: not "idle" } ? State.Title : "Nenhuma música aberta";
-    public string StateLabel => State?.Type == "media" ? $"{(State.IsPaused ? "Pausado / sem áudio" : IsSimulation ? "Reproduzindo (simulação)" : "Reproduzindo no Louvor JA")} · slide {State.SlideIndex + 1}/{State.TotalSlides} · volume {State.Volume}%"
+    public string StateLabel => State?.Type == "media" ? $"{(State.IsPaused ? "Pausado / sem áudio" : IsSimulation ? "Reproduzindo (simulação)" : "Reproduzindo no Louvor JA")} · slide {State.SlideIndex + 1}/{State.TotalSlides} · volume {(State.Volume is int volume ? $"{volume}%" : "indisponível")}"
         : State?.Type == "bible" ? "Bíblia apresentada no Louvor JA — somente consulta nesta integração" : "Sem apresentação musical";
 
     partial void OnIsBusyChanged(bool value) { NotifyCommands(); if (!value) QueuePendingSearch(); }
@@ -190,7 +191,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
         catch (Exception error)
         {
             if (!Current()) return;
-            IsConnected = false; State = null;
+            if (error is not LouvorJaRequestRejectedException) { IsConnected = false; State = null; }
             SearchStatus = $"Não foi possível pesquisar: {error.Message}"; Message = SearchStatus; AddDiagnostic(Message);
         }
         finally
@@ -211,6 +212,7 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     }
     private void NotifyCommands()
     {
+        OnPropertyChanged(nameof(CanSetVolume));
         foreach (var name in new[] { nameof(IsWorking), nameof(CanEditSearch), nameof(CanDisconnect), nameof(CanChangeScenario), nameof(CanConnect), nameof(CanSearch), nameof(CanOpen), nameof(CanControl), nameof(CanRefresh), nameof(CanNext), nameof(CanPrevious) }) OnPropertyChanged(name);
         ConnectCommand.NotifyCanExecuteChanged(); SearchCommand.NotifyCanExecuteChanged(); OpenCommand.NotifyCanExecuteChanged();
         ToggleCommand.NotifyCanExecuteChanged(); NextCommand.NotifyCanExecuteChanged(); PreviousCommand.NotifyCanExecuteChanged();
@@ -239,6 +241,11 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
             State = null; IsConnected = false;
             Message = _session?.Current.Connection == LouvorJaConnectionState.ManualDisconnected ? _session.Current.Message
                 : IsSimulation ? "Operação cancelada. Nenhum comando real foi enviado." : "Espera cancelada. Um comando já recebido pelo Louvor JA pode ter sido executado; confira o aplicativo antes de repetir.";
+        }
+        catch (LouvorJaRequestRejectedException error) when (IsConnected)
+        {
+            Message = error.Message;
+            AddDiagnostic(Message);
         }
         catch (Exception error)
         {
@@ -309,7 +316,8 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     [RelayCommand(CanExecute = nameof(CanNext))] private Task NextAsync() => ControlAsync(LouvorJaCommand.NextSlide);
     [RelayCommand(CanExecute = nameof(CanPrevious))] private Task PreviousAsync() => ControlAsync(LouvorJaCommand.PreviousSlide);
     [RelayCommand(CanExecute = nameof(CanControl))] private Task CloseAsync() => ControlAsync(LouvorJaCommand.Close);
-    [RelayCommand(CanExecute = nameof(CanControl))] private Task ApplyVolumeAsync() => ControlAsync(LouvorJaCommand.Volume);
+    [RelayCommand(CanExecute = nameof(CanSetVolume))] private Task ApplyVolumeAsync() =>
+        CanSetVolume ? ControlAsync(LouvorJaCommand.Volume) : Task.CompletedTask;
     [RelayCommand(CanExecute = nameof(CanRefresh))] private Task RefreshAsync() => RunAsync("Consultando estado…", async token => { State = await _client.GetStateAsync(token); Message = "Estado consultado."; });
     private async Task<LouvorJaState> ObserveUntilAsync(Func<LouvorJaState, bool> matches, CancellationToken token)
     {
@@ -365,10 +373,12 @@ public sealed partial class LouvorJaIntegrationViewModel : ObservableObject, IDi
     }
     public Task LoadConfigurationAsync() => RunAsync("Carregando configuração da integração…", async token =>
     {
-        var saved = _configurationStore is null ? null : await _configurationStore.LoadAsync(token);
+        var (saved, migrated) = _configurationStore is null ? (null, false) : await _configurationStore.LoadForConnectionAsync(token);
         if (saved is not null) { ExecutablePath = saved.ExecutablePath; PortText = saved.Port.ToString(System.Globalization.CultureInfo.InvariantCulture); }
         _configurationLoaded = true;
-        Message = "Use Abrir Louvor JA para iniciar e conectar automaticamente. O servidor de transmissão precisa estar ativo no Louvor JA.";
+        Message = migrated
+            ? "Caminho atualizado para Louvor JA Flute.exe na mesma pasta. A porta e as outras preferências foram mantidas."
+            : "Use Abrir Louvor JA para iniciar e conectar automaticamente. O servidor de transmissão precisa estar ativo no Louvor JA.";
     });
     [RelayCommand(CanExecute = nameof(CanConnect))] private Task SaveConfigurationAsync() => RunAsync("Salvando configuração…", async token =>
     {

@@ -22,7 +22,7 @@
       <TextBlock Text="Executável do Louvor JA" Margin="0,0,0,4"/>
       <DockPanel><Button DockPanel.Dock="Right" Content="Escolher executável…" Click="ChooseExecutable_Click" IsEnabled="{Binding CanConnect}" Margin="8,0,0,0"/>
        <TextBox Text="{Binding ExecutablePath, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanConnect}" AutomationProperties.Name="Executável do Louvor JA"/></DockPanel>
-      <TextBlock Text="Padrão: pasta Programs\Louvor JA do seu perfil do Windows. Se instalado em outro local, selecione Louvor JA.exe e salve." TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,6,0,0"/>
+      <TextBlock Text="Se a instalação mudou de pasta, selecione Louvor JA Flute.exe ou Louvor JA.exe e salve o caminho atual." TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,6,0,0"/>
       <Button Content="Abrir Louvor JA" Command="{Binding LaunchCommand}" HorizontalAlignment="Left" Margin="0,8,0,6"/>
       <TextBlock Text="Ao abrir, o Sinalo aguarda até 30 segundos e conecta automaticamente, sem iniciar músicas. Se o Louvor JA já estiver aberto ao iniciar o Sinalo, a conexão também é verificada." TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,0,0,12"/>
       <TextBlock Text="Porta do servidor local" Margin="0,0,0,4"/>
@@ -76,7 +76,7 @@
       <Button Content="Próximo slide" Command="{Binding NextCommand}"/><Button Content="Encerrar música" Command="{Binding CloseCommand}"/><Button Content="Consultar estado" Command="{Binding RefreshCommand}"/></WrapPanel>
      <TextBlock Text="Volume solicitado (0–100)" Margin="0,8,0,4"/>
      <DockPanel><Button DockPanel.Dock="Right" Content="Aplicar volume" Command="{Binding ApplyVolumeCommand}" Margin="8,0,0,0"/>
-      <Slider Minimum="0" Maximum="100" Value="{Binding RequestedVolume}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanControl}" AutomationProperties.Name="Volume do Louvor JA"/></DockPanel>
+      <Slider Minimum="0" Maximum="100" Value="{Binding RequestedVolume}" TickFrequency="1" IsSnapToTickEnabled="True" IsEnabled="{Binding CanSetVolume}" AutomationProperties.Name="Volume do Louvor JA"/></DockPanel>
     </StackPanel></Border>
     <Border Style="{StaticResource Panel}"><StackPanel>
      <TextBlock Text="4. Diagnóstico do protocolo" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>

@@ -9,10 +9,12 @@ public sealed record LouvorJaSong(
     [property: JsonPropertyName("has_instrumental")] bool HasInstrumental);
 
 public sealed record LouvorJaState(string Type, string Title, string CurrentLyric, int SlideIndex,
-    int TotalSlides, bool IsPaused, int Volume);
+    int TotalSlides, bool IsPaused, int? Volume);
 
 public enum LouvorJaMode { Sung = 1, Instrumental = 2, Silent = 3 }
 public enum LouvorJaCommand { TogglePlayback, NextSlide, PreviousSlide, Close, Volume }
+
+public sealed class LouvorJaRequestRejectedException(string message) : Exception(message) { }
 
 public interface ILouvorJaClient
 {

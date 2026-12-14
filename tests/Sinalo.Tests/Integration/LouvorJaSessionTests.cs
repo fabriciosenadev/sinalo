@@ -62,6 +62,21 @@ public sealed class LouvorJaSessionTests
     }
 
     [Fact]
+    public async Task ExplicitCatalogErrorDoesNotDisconnectTheSession()
+    {
+        var process = new ProcessMonitor();
+        var client = new Client
+        {
+            DeferredSearch = () => Task.FromException<IReadOnlyList<LouvorJaSong>>(new LouvorJaRequestRejectedException("Falha no catálogo."))
+        };
+        await using var session = Create(process,client);
+        await session.StartAsync(Configuration);
+        await Assert.ThrowsAsync<LouvorJaRequestRejectedException>(()=>session.SearchAsync("hino"));
+        Assert.Equal(LouvorJaConnectionState.Connected,session.Current.Connection);
+        Assert.Equal("idle",(await session.GetStateAsync()).Type);
+    }
+
+    [Fact]
     public async Task Startup_Closed_DoesNotLaunchOrCallServer_ExternalOpeningConnects()
     {
         var process = new ProcessMonitor { Observation = new(LouvorJaProcessState.Closed) }; var client = new Client();
@@ -79,7 +94,7 @@ public sealed class LouvorJaSessionTests
     {
         var process = new ProcessMonitor(); var client = new Client { FailFirst = 2 };
         await using var session = Create(process, client);
-        var states = new List<LouvorJaConnectionState>(); session.Changed += snapshot => states.Add(snapshot.Connection);
+        var states = new System.Collections.Concurrent.ConcurrentQueue<LouvorJaConnectionState>(); session.Changed += snapshot => states.Enqueue(snapshot.Connection);
         await session.StartAsync(Configuration);
         Assert.Contains(LouvorJaConnectionState.Waiting, states);
         Assert.Equal(LouvorJaConnectionState.Connected, session.Current.Connection);
@@ -264,7 +279,7 @@ public sealed class LouvorJaSessionTests
         await using var session = Create(process, client);
         using var model = new LouvorJaIntegrationViewModel(session, new ConfigurationStore());
         await model.InitializeSessionAsync();
-        Assert.True(model.IsConnected); Assert.Contains("pronto", model.ConnectionLabel);
+        Assert.True(model.IsConnected); Assert.Contains("servidor acessível", model.ConnectionLabel);
         model.Query = "Teste"; await model.SearchCommand.ExecuteAsync(null); Assert.Single(model.Songs);
         model.DisconnectCommand.Execute(null);
         Assert.False(model.IsConnected); Assert.Null(model.State); Assert.Single(model.Songs);

@@ -33,13 +33,20 @@ public sealed class LouvorJaLocalConnection(Action<string>? diagnostic = null) :
 
 public static class LouvorJaApplicationLauncher
 {
-    public static string DefaultExecutable => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Louvor JA", "Louvor JA.exe");
+    public static string DefaultExecutable
+    {
+        get
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Louvor JA");
+            var flute = Path.Combine(folder, LouvorJaExecutable.FluteName);
+            var legacy = Path.Combine(folder, LouvorJaExecutable.LegacyName);
+            return File.Exists(flute) || !File.Exists(legacy) ? flute : legacy;
+        }
+    }
     public static Task StartAsync(string executable, CancellationToken token = default) => Task.Run(() =>
     {
         token.ThrowIfCancellationRequested();
-        var fullPath = Path.GetFullPath(Environment.ExpandEnvironmentVariables(executable.Trim()));
-        if (fullPath.StartsWith(@"\\", StringComparison.Ordinal) || !Path.GetFileName(fullPath).Equals("Louvor JA.exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath))
-            throw new FileNotFoundException("Selecione o executável Louvor JA.exe instalado. Nenhum download será realizado.");
+        var fullPath = LouvorJaExecutable.RequireExisting(executable);
         // The app has a single-instance lock; a second launch restores the existing window.
         using var process = Process.Start(new ProcessStartInfo(fullPath) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(fullPath)! });
         if (process is null) throw new IOException("Não foi possível abrir o Louvor JA.");

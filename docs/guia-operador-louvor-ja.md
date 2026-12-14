@@ -26,32 +26,28 @@ caminhos e portas já salvos não são perdidos.
 ## 1. O que instalar e preparar
 
 Sinalo e Louvor JA precisam estar instalados na **mesma máquina**. A integração
-foi analisada/testada com Louvor JA 2.0.2. Instalar apenas o Sinalo não instala,
+foi originalmente testada com o Flute 2.0.2. Para o Flute 2.1.7, use o rebuild
+que corrigiu o catálogo e o Sinalo 1.6.2 ou posterior. Instalar apenas o Sinalo não instala,
 atualiza nem baixa músicas do Louvor JA. Prepare/sincronize no Louvor JA o acervo
 que será usado antes do culto. A comunicação entre os programas é local; a
 preparação do acervo pode precisar de internet.
 
 ## 2. Caminho do executável
 
-O Sinalo preenche automaticamente o caminho do perfil atual do Windows:
+Abra **Integrações > Louvor JA Flute** e confira onde o Flute está realmente instalado:
 
-```text
-%LocalAppData%\Programs\Louvor JA\Louvor JA.exe
-```
+- **Instalação anterior, no perfil do Windows:** `%LocalAppData%\Programs\Louvor JA\Louvor JA.exe`.
+- **Novo caminho observado após atualizar para o Flute 2.1.7:** `C:\Louvor JA\Flute\Louvor JA Flute.exe`. O instalador pode usar outro local.
 
-Na máquina usada no desenvolvimento, isso corresponde a:
-
-```text
-C:\Users\fabri\AppData\Local\Programs\Louvor JA\Louvor JA.exe
-```
-
-**Não copie o nome fabri para outro computador.** Cada usuário tem seu próprio
-perfil. Abra **Integrações > Louvor JA Flute** e confira o caminho preenchido.
+No Sinalo 1.6.2, **Restaurar caminho padrão** sugere o executável na pasta do perfil,
+sem procurar em outras pastas. Se a instalação mudou de pasta, escolha o executável
+manualmente. Se só o nome mudou, a troca é automática quando o antigo não existe
+mais e o novo está na mesma pasta. Caminhos válidos, porta e habilitação são preservados.
 
 Se o Louvor JA estiver em outra pasta:
 
 1. Clique **Escolher executável…**.
-2. Localize e selecione **Louvor JA.exe**, não a pasta ou o desinstalador.
+2. Localize e selecione **Louvor JA Flute.exe** ou **Louvor JA.exe**, não a pasta ou o desinstalador.
 3. Confira a porta do servidor e clique **Salvar caminho e porta**.
 4. Se necessário, use **Restaurar caminho padrão** e salve novamente.
 
@@ -131,7 +127,7 @@ Alterar caminho ou porta também exige nova conexão explícita.
 | Situação | O que conferir |
 | --- | --- |
 | Louvor JA Flute não aparece | Atualize para Sinalo 1.6.0 ou superior, habilite-o em Configurações > Integrações e salve. |
-| Executável não encontrado | Selecione Louvor JA.exe em sua pasta de instalação e salve. Não use o caminho de outro usuário do Windows. |
+| Executável não encontrado | Selecione Louvor JA Flute.exe ou Louvor JA.exe na pasta real da instalação e salve. |
 | Conexão recusada | Louvor JA aberto, servidor ativado e a mesma porta nos dois programas. |
 | Aberto, mas servidor indisponível após 30 segundos | Ative o servidor local no Louvor JA e clique Tentar conectar novamente. |
 | Não foi possível verificar o processo | Confira o caminho e execute ambos com o mesmo nível de permissão no Windows. |
