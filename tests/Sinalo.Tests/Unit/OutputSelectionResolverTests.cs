@@ -5,6 +5,12 @@ namespace Sinalo.Tests.Unit;
 
 public sealed class OutputSelectionResolverTests
 {
+    [Fact]
+    public void UnavailableLegacyScreenDoesNotFallBackToPrimary()
+    {
+        Assert.Null(OutputSelectionResolver.Resolve(new PlaybackConfiguration(2), [Primary]));
+    }
+
     private static readonly OutputProfile Primary = new(@"\\.\DISPLAY1", "Tela 1 · Principal", 1, 0, 0, 1920, 1080, true);
     private static readonly OutputProfile Secondary = new(@"\\.\DISPLAY2", "Tela 2", 2, 1920, 0, 1920, 1080, false);
 

@@ -3,7 +3,7 @@ using Sinalo.Application.Playback;
 
 namespace Sinalo.Infrastructure;
 
-public sealed class WindowsPlaybackLauncher : IPlaybackLauncher, IPlaybackController
+public sealed class WindowsPlaybackLauncher(bool requireVerifiedOutput = false) : IPlaybackLauncher, IPlaybackController
 {
     public event Action<bool>? PlaybackActivityChanged;
     public PlaybackSnapshot Current { get; private set; } = PlaybackSnapshot.Idle;
@@ -14,6 +14,9 @@ public sealed class WindowsPlaybackLauncher : IPlaybackLauncher, IPlaybackContro
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (requireVerifiedOutput)
+                return Task.FromResult(new PlaybackLaunchResult(false, "MPV",
+                    "O MPV não iniciou. O player externo não foi aberto porque não é possível confirmar a tela configurada.", AllowsFallback: false));
             var vlcPath = FindVlcPath();
             var process = string.IsNullOrWhiteSpace(vlcPath)
                 ? Process.Start(new ProcessStartInfo { FileName = filePath, UseShellExecute = true, Verb = "open" })

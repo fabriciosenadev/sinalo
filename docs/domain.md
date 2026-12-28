@@ -62,14 +62,16 @@ limitam-se aos itens encontrados no endereço do pedido, não a pendências anti
 - Banco SQLite, logs, cache e configuracoes usam `%LocalAppData%\Sinalo`.
 - A pasta de conteudo pode ser escolhida pelo operador, especialmente quando houver unidade com mais espaco.
 - Videos nao sao gravados no SQLite.
-- A reprodução prioritária usa o MPV incluído no Sinalo e mantido ocioso entre vídeos; VLC e o player padrão são contingências.
+- A reprodução usa o MPV incluído no Sinalo e mantido ocioso entre vídeos.
+  Players externos não são abertos automaticamente sem confirmação da saída.
 - Por solicitação, falhas de inicialização elegíveis permitem até três tentativas
-  de MPV antes da contingência. Sucesso ou cancelamento interrompem a sequência;
+  de MPV. Sucesso ou cancelamento interrompem a sequência;
   erro da mídia não dispara retentativas ou troca automática de player. O
   pré-aquecimento não conta nesse limite e cada solicitação renova seu contador.
 - A reprodução sempre usa uma tela de saída selecionada. Uma configuração
   existente é preservada; configurações legadas sem tela definida usam a tela
-  principal informada pelo Windows.
+  principal informada pelo Windows. Uma tela configurada, mas ausente, não é
+  substituída silenciosamente.
 - Itens fixados nao sao removidos automaticamente.
 - Vídeos adicionados manualmente por link são fixados por padrão e identificados pelo programa e ID estável do vídeo para evitar download duplicado no mesmo destino. O identificador legado `health-youtube-<id>` permanece válido para Minuto de Saúde.
 - O trimestre anterior pode ser limpo somente apos sincronizacao completa do novo, respeitando o periodo de tolerancia configurado.
@@ -107,21 +109,6 @@ Limpeza automática não seleciona conteúdo organizado em categorias personaliz
 Importados não passam a ter limpeza de fonte só porque foram alocados num programa.
 
 ## Sessão de reprodução
-
-### Liturgia — candidata local, não publicada
-
-- Roteiro de um perfil contém dias e ocorrências com IDs próprios. Repetir mídia
-  não duplica seu arquivo; remover ocorrência não apaga o cadastro ou a mídia.
-- Tipos: vídeo da Biblioteca, música manual ou vinculada no Flute, anotação, separador,
-  cronômetro, cronômetro de culto, sorteio e referência não executável.
-- Preset é preparação, não execução. Atual/próximo são marcadores manuais, não
-  comandos; selecionar, salvar, avançar, importar e reabrir não iniciam recursos.
-- Uma música sem ID usa o título do roteiro como referência manual. Abrir o Flute
-  manualmente não executa a música, não substitui o vínculo e não altera atual/próximo.
-- O sorteio compartilha participantes da sessão; não os salva no roteiro.
-  Vídeos vinculados seguem a política de limpeza/fixação da Biblioteca.
-- Definitivo versionado prevalece sobre experimental. Dados inválidos/futuros
-  são preservados e bloqueiam gravação, não substituídos por roteiro vazio.
 
 - Carregamento, reprodução e pausa mantêm a atividade que suspende downloads.
   Parada, término e falha liberam essa atividade; substituir um vídeo não cria

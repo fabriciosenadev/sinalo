@@ -1,61 +1,11 @@
 # Roadmap do Sinalo
 
-**Versão atual:** 1.6.0 — série estável, publicada
-**Revisado em:** 24/11/2026
+**Versão em preparação:** 1.6.0 — integração opcional com Louvor JA Flute
+**Última publicada:** 1.5.0
+**Revisado em:** 02/11/2026
 
 Este roadmap separa o que já foi entregue das melhorias futuras. A série 1.x
 continua recebendo correções e novas funcionalidades compatíveis.
-
-## Prioridade atual — Liturgia e integração com Louvor JA Flute
-
-Esta frente vem **antes das demais melhorias futuras**. A [lista de execução](liturgia-louvor-ja-prioridades.md)
-mantém a ordem interna, o status, as pendências, a validação e a versão publicada
-de cada entrega. A integração opcional com o Flute já publicada na 1.6.0 é a base;
-a Liturgia foi promovida a candidata local em Debug/Release, sem publicação.
-As cinco frentes têm implementação candidata; o item 2 significa abrir música/projeção no Flute. Consulte o
-[relatório e os cenários de teste](validacao-liturgia-integrada.md).
-Aceite instalado/igreja continua pendente. Foi retirada a falsa pendência de
-outro contrato de vídeos: o usuário confirmou que se referia à abertura de música.
-
-Contingência em validação local: a Liturgia permite música manual, sem perder
-vínculos; o executável pode ter o nome novo ou antigo. Busca e abertura remotas
-no Flute 2.1.6 ainda dependem da [correção no Flute](https://github.com/louvorja/flute-app/issues/2).
-
-Ordem de execução e validação no [plano integrado da frente](../../Sinalo-specs/plano-integrado-liturgia-flute.md):
-C0 preparação → C1 oficialização → C2 Flute (músicas) → C3 vídeo por link →
-C4 editor → C5 operação → C6 aceite conjunto. São 33 tarefas já especificadas,
-sem duplicar serviços; contrato musical do Flute já disponível. Plano criado em 22/11/2026,
-com implementação local em validação; ciclos não equivalem automaticamente a releases.
-
-Item 1 detalhado em [Liturgia oficial e integração Flute](../../Sinalo-specs/liturgia-oficial-integracao-flute.md),
-tasks L1.1–L1.7, carga grande: tela oficial, migração do experimento, operação
-manual e aceite instalado. Candidata local em 22/11/2026; aceite instalado pendente.
-
-Item 2 detalhado em [Operação simplificada pelo Flute](../../Sinalo-specs/louvor-ja-reproducao-usabilidade.md),
-tasks F2.1–F2.6: busca/seleção e controle ativo acessível, sem duplicar sessão.
-Carga média/grande. Escopo corrigido em 24/11/2026: pesquisar/abrir música e sua
-projeção pelo contrato existente. Incremento S2.1–S2.5: abrir diretamente pelo
-resultado com o modo escolhido e impedir duplicação. Candidata não publicada.
-
-Item 3 detalhado em [Vídeo por link — acesso à reprodução](../../Sinalo-specs/video-link-acesso-reproducao.md),
-tasks V3.1–V3.6, carga média: correlação por ID, atalhos após publicação validada,
-reprodução global e localização direta na Biblioteca. Independente do Flute e
-da Liturgia; não inicia vídeo automaticamente. Candidata local, não publicada.
-
-Item 4 detalhado em [Editor da Liturgia](../../Sinalo-specs/liturgia-edicao-itens.md),
-tasks E4.1–E4.7, carga grande: roteiro vazio ou importado, inclusão/edição de
-vídeos, músicas, notas e separadores; remoção só da ocorrência e ordenação
-persistida. Depende do item 1, sem exigir fila automática. Candidata local, não publicada.
-
-Item 5 detalhado em [Operação de recursos pela Liturgia](../../Sinalo-specs/liturgia-operacao-recursos.md),
-tasks O5.1–O5.7, carga grande: mídias, cronômetros e sorteio pelo roteiro,
-controles compartilhados, áudio visível e atual/próximo sem autoplay. Depende
-dos itens 1 e 4; conciliar com o roteiro em blocos futuro. Candidata local; aceite físico pendente.
-
-O primeiro marco é operar no Sinalo instalado: importar um `.ja`, reabrir o app
-sem perder roteiro e vínculos, reproduzir um vídeo local e acionar uma música no
-Flute. Depois vêm a edição do roteiro e a operação das ferramentas direto dele.
-O restante do roadmap fica mantido, com suas dependências e ordem relativa.
 
 ## Entrega 1.6.0 — integração local com Louvor JA Flute
 
@@ -75,9 +25,8 @@ O restante do roadmap fica mantido, com suas dependências e ordem relativa.
   branches. Testes isolados de habilitar/desabilitar, persistência, falhas,
   cancelamento de prontidão, navegação e temas aprovados. Guia/site/changelog
   atualizados para 1.6.0. O operador aprovou os testes manuais deste incremento
-  em 02/11/2026 e autorizou retomar o release. Publicada em 02/11/2026: CI,
-  GitHub Pages e workflow Release aprovados. Instalador e checksum disponíveis
-  e conferidos; latest usada pelo atualizador é v1.6.0. Guia do Flute publicado.
+  em 02/11/2026 e autorizou retomar o release. Instalador local 1.6.0 gerado,
+  versão e checksum conferidos; publicação pelo workflow em verificação.
 
 ## Entrega 1.5.0 — Minuto de Saúde: YouTube com aprovação
 
@@ -301,10 +250,7 @@ de saída e o funcionamento offline das instalações atuais.
    operação rápida e da fila que está efetivamente em execução.
    Carga muito grande; spec `Sinalo-specs/roteiro-evento-blocos.md`.
    R1 cobre MP4 e ferramentas nativas, após programação persistente e integração
-   com fila. Antes de iniciar R1, conciliar o escopo com o que já tiver sido
-   entregue pela Liturgia, reutilizando o modelo e os comandos onde fizer sentido.
-   A operação manual da Liturgia não depende dessa fila futura.
-   R2 cobre adaptadores externos com capacidades/limitações explícitas.
+   com fila. R2 cobre adaptadores externos com capacidades/limitações explícitas.
    Não exigir áudio/imagens para começar; não avançar ferramentas interativas
    automaticamente nem prometer controle de aplicativo externo que não existe.
 6. **Paridade avançada — prioridade condicionada, após o núcleo.** Adicionar

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Sinalo.Application.Playback;
 using Sinalo.Infrastructure;
 
@@ -7,6 +8,76 @@ namespace Sinalo.Tests.Integration;
 
 public sealed class MpvControllerTests
 {
+    [Fact]
+    public async Task WarmPlayerOpensFirstVideoOnSelectedOutputAndCanChangeOutputWithoutRestart()
+    {
+        var screens = await new MonitorService().GetOutputsAsync();
+        var first = screens.FirstOrDefault(screen => !screen.IsPrimary) ?? screens[0];
+        var second = screens.FirstOrDefault(screen => screen.IsPrimary) ?? first;
+        using var video = await PlaybackVideoFixture.CreateAsync();
+        await using var player = new MpvPlaybackLauncher();
+        await player.WarmAsync();
+        var pid = player.ProcessId!.Value;
+        foreach (var output in new[] { first, second, first })
+        {
+            var result = await player.LaunchAsync(video.Path, new(output));
+            Assert.True(result.Started, result.Message);
+            Assert.Equal(pid, player.ProcessId);
+            var host = FindVisibleHost(pid);
+            Assert.NotEqual(IntPtr.Zero, host);
+            Assert.Equal(output.MonitorKey, System.Windows.Forms.Screen.FromHandle(host).DeviceName);
+            Assert.True((await player.StopMediaAsync()).Succeeded);
+        }
+
+        var missing = first with { MonitorKey = "missing-monitor" };
+        var rejected = await player.LaunchAsync(video.Path, new(missing));
+        Assert.False(rejected.Started);
+        Assert.False(rejected.AllowsFallback);
+        Assert.Contains("não está disponível", rejected.Message);
+        Assert.Equal(IntPtr.Zero, FindVisibleHost(pid));
+
+        if (first.MonitorKey != second.MonitorKey)
+        {
+            var ended = new TaskCompletionSource<PlaybackSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            player.Ended += snapshot => ended.TrySetResult(snapshot);
+            Assert.True((await player.LaunchAsync(video.Path, new(first))).Started);
+            var host = FindVisibleHost(pid);
+            Assert.NotEqual(IntPtr.Zero, host);
+            // Simulate the OS displacing the projection after a topology change,
+            // without altering the operator's actual display configuration.
+            Assert.True(SetWindowPos(host, IntPtr.Zero, second.BoundsX, second.BoundsY, 0, 0, 0x0001 | 0x0004 | 0x0010));
+            var stopped = await ended.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(PlaybackEndReason.Error, stopped.EndReason);
+            Assert.Null(player.ProcessId);
+            Assert.Equal(IntPtr.Zero, FindVisibleHost(pid));
+        }
+    }
+
+    private static IntPtr FindVisibleHost(int mpvPid)
+    {
+        var host = IntPtr.Zero;
+        EnumWindows((candidate, _) =>
+        {
+            if (!IsWindowVisible(candidate)) return true;
+            EnumChildWindows(candidate, (child, _) =>
+            {
+                GetWindowThreadProcessId(child, out var pid);
+                if (pid != (uint)mpvPid) return true;
+                host = candidate;
+                return false;
+            }, IntPtr.Zero);
+            return host == IntPtr.Zero;
+        }, IntPtr.Zero);
+        return host;
+    }
+
+    private delegate bool WindowCallback(IntPtr window, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(WindowCallback callback, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, WindowCallback callback, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
     [Fact]
     public async Task FailedWarmupDoesNotConsumeThreeLaunchAttemptsBeforeFallback()
     {
