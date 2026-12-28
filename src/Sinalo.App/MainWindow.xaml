@@ -21,8 +21,22 @@
         x:Key="BooleanToVisibilityConverter" />
     </ResourceDictionary>
   </Window.Resources>
+  <DockPanel Margin="16" TextElement.Foreground="{DynamicResource Brush.TextPrimary}">
+    <Border x:Name="ClipboardSuggestionBanner" DockPanel.Dock="Top" Visibility="Collapsed"
+            Style="{DynamicResource Surface.Section}" Margin="0,0,0,12" Padding="12">
+      <StackPanel>
+        <TextBlock Text="Link de vídeo detectado" FontWeight="SemiBold" />
+        <TextBlock Text="Abra Vídeo por link para escolher a categoria e a qualidade. Nada será baixado automaticamente."
+                   TextWrapping="Wrap" Margin="0,4,0,8"/>
+        <WrapPanel>
+          <Button Content="Adicionar vídeo por link" Click="AcceptClipboard_Click"/>
+          <Button Content="Ignorar" Click="IgnoreClipboard_Click"/>
+          <Button Content="Desativar sugestões" Click="DisableClipboard_Click"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
   <Grid
-    Margin="16"
+    Margin="0"
     Background="{DynamicResource Brush.Window}"
     TextElement.Foreground="{DynamicResource Brush.TextPrimary}">
     <Grid.RowDefinitions>
@@ -777,4 +791,5 @@
       </StackPanel>
     </Border>
   </Grid>
+  </DockPanel>
 </Window>

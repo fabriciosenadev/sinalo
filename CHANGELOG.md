@@ -4,6 +4,15 @@ Este documento descreve mudanças percebidas por quem usa o Sinalo. Alterações
 internas de bibliotecas, testes e automação só aparecem quando tiverem impacto
 direto na instalação ou no uso do aplicativo.
 
+## Em desenvolvimento — ainda não publicado
+
+- Opção para sugerir vídeos copiados ao voltar ao Sinalo. A sugestão preenche
+  Vídeo por link; categoria e download continuam sob controle do operador.
+  Desligada por padrão em Configurações → Vídeos por link.
+- A consulta de informações e qualidades começa automaticamente ao colar um link
+  válido ou aceitar uma sugestão. Alterar o link cancela a consulta anterior;
+  nenhuma dessas ações inicia o download.
+
 ## 1.6.2 - 14/12/2026
 
 ### Correção da integração com Louvor JA Flute

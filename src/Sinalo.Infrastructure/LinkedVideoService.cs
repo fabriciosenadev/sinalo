@@ -141,10 +141,7 @@ public sealed class LinkedVideoService(ISinaloPathService paths, string? toolDir
 
     public static Uri ValidateUrl(string url)
     {
-        if (!Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
-            (uri.Host is not ("youtube.com" or "www.youtube.com" or "m.youtube.com" or "youtu.be")))
-            throw new ArgumentException("Cole um link HTTPS de vídeo do YouTube.");
-        return uri;
+        return Sinalo.Application.Synchronization.ClipboardVideoSuggestion.ValidateProviderUrl(url ?? "");
     }
 
     public static LinkedVideo ParseMetadata(string json, Uri page, bool compatibleOnly = false)

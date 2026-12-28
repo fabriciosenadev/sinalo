@@ -77,6 +77,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         InitializeWorkspaceUi();
         InitializeLouvorJaIntegration();
+        InitializeClipboardSuggestions();
+        InitializeLinkedVideoInspection();
         SourceInitialized += (_, _) => SystemThemeService.ApplyTitleBar(this, SystemThemeService.IsWindowsDarkTheme());
         _timerRefresh.Tick += TimerRefresh_Tick;
         _updateCheckTimer.Tick += PeriodicUpdateCheck_Tick;
@@ -96,11 +98,12 @@ public partial class MainWindow : Window
     private async void ConfigureSources_Click(object sender, RoutedEventArgs e)
     {
         if (ConfigurationService is null) return;
-        var window = new SettingsWindow(ConfigurationService, ContentPathConfigurationService, ContentPathMigrationService, ThemePreferenceService, ThemeService, ContentCleanupConfigurationService, HealthYouTubeConfiguration, ChannelVideos, LouvorJaConfigurationStore) { Owner = this };
+        var window = new SettingsWindow(ConfigurationService, ContentPathConfigurationService, ContentPathMigrationService, ThemePreferenceService, ThemeService, ContentCleanupConfigurationService, HealthYouTubeConfiguration, ChannelVideos, LouvorJaConfigurationStore, ClipboardPreference) { Owner = this };
         if (sender is System.Windows.Controls.MenuItem { Tag: "ProgramSearchRules" }) window.ShowProgramSettings();
         window.ShowDialog();
         if (window.Saved)
         {
+            await ReloadClipboardPreferenceAsync();
             await RefreshLouvorJaIntegrationAsync();
             var previous = DataContext as HomeViewModel;
             var viewModel = new ViewModels.HomeViewModel(
@@ -269,21 +272,9 @@ public partial class MainWindow : Window
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     private async void LinkedVideoWorkspace_Click(object sender, RoutedEventArgs e) { if (await CanLeaveLibraryAsync()) (DataContext as HomeViewModel)?.SelectLinkedVideoWorkspace(); }
 
-    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal async void InspectLinkedVideo_Click(object sender, RoutedEventArgs e)
     {
-        if (LinkedVideoService is null || DataContext is not HomeViewModel viewModel || !viewModel.CanInspectLinkedVideo) return;
-        var url = viewModel.LinkedVideoUrl;
-        viewModel.IsInspectingLinkedVideo = true;
-        viewModel.ClearInspectedLinkedVideo();
-        viewModel.LinkedVideoStatus = "Consultando informações do vídeo...";
-        try
-        {
-            var video = await LinkedVideoService.InspectAsync(url);
-            if (viewModel.LinkedVideoUrl == url) viewModel.SetInspectedLinkedVideo(video);
-        }
-        catch (Exception exception) { if (viewModel.LinkedVideoUrl == url) viewModel.LinkedVideoStatus = exception.Message; }
-        finally { viewModel.IsInspectingLinkedVideo = false; }
+        if (_linkedVideoInspection is not null) await _linkedVideoInspection.RetryAsync();
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]

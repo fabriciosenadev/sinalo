@@ -487,6 +487,17 @@
           </StackPanel>
         </ScrollViewer>
       </TabItem>
+      <TabItem Header="Vídeos por link">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12">
+          <StackPanel>
+            <TextBlock Text="Sugestões ao voltar ao aplicativo" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+            <CheckBox x:Name="ClipboardSuggestionsEnabled" Content="Sugerir vídeos copiados ao voltar ao Sinalo"/>
+            <TextBlock Text="Lê o link copiado somente ao voltar para o aplicativo. A detecção não consulta a rede. Ao aceitar a sugestão, o vídeo é consultado; o download exige sua confirmação."
+                       TextWrapping="Wrap" Margin="0,8,0,0"/>
+            <TextBlock x:Name="ClipboardPreferenceFeedback" TextWrapping="Wrap" Margin="0,8,0,0"/>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
       <TabItem x:Name="IntegrationsTab" Header="Integrações">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,16,28,16">
           <Border Background="{DynamicResource Brush.SurfaceRaised}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="7" Padding="12">

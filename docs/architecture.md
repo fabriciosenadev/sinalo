@@ -35,6 +35,28 @@ Os conectores identificam os itens publicados nas URLs configuradas e montam um 
 
 ## Componentes
 
+### Sugestão por clipboard — candidata não publicada
+
+Somente a ativação da janela principal solicita leitura textual via
+`IClipboardTextReader`, na thread STA. `ClipboardVideoSuggestion` valida
+localmente hosts/ID, limita texto a 8 KiB UTF-8 e guarda até 100 IDs em memória.
+Não há polling, consulta HTTP, logs de conteúdo ou download na detecção.
+O adapter WPF pode materializar o texto antes da checagem de tamanho; não lê
+imagens, arquivos ou HTML nem escreve no clipboard.
+
+`ClipboardSuggestionPreference` persiste um booleano isolado por perfil em
+`data/clipboard-suggestions.json`, por substituição atômica. Arquivo ausente
+significa false. Falha de leitura mantém detecção desligada e não sobrescreve
+configuração corrompida nas Configurações.
+Reprodução, apresentação, ferramentas ativas e janelas filhas suprimem o aviso.
+Aceitar respeita edição da Biblioteca/rascunho e preenche o fluxo existente.
+O campo dispara a consulta de metadados após uma pausa de 350 ms, tanto na colagem
+quanto ao aceitar a sugestão. Categoria e confirmação do download continuam explícitas.
+`LinkedVideoInspectionCoordinator` acompanha URL/workspace, cancela consultas
+obsoletas e ignora respostas atrasadas. Sair da tela, trocar o contexto ou fechar
+descarta o coordenador/consulta; resultados já prontos são mantidos na navegação.
+Não há retentativa automática após falha; Consultar novamente reutiliza o mesmo serviço.
+
 ### Aplicativo desktop
 
 - **.NET 10 / C#**: runtime e logica do aplicativo.

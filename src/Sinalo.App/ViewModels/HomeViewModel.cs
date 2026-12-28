@@ -160,7 +160,7 @@ public sealed partial class HomeViewModel : ObservableObject
     partial void OnIsLouvorJaWorkspaceChanged(bool value) => RefreshWorkspace();
     public void SelectLouvorJaWorkspace() { IsGeneralLibraryWorkspace=false; IsTimerWorkspace=false; IsRaffleWorkspace=false; IsWorshipTimerWorkspace=false; IsLinkedVideoWorkspace=false; IsLouvorJaWorkspace=true; OperationMessage="Louvor JA Flute — controle local. Não compatível com Louvor JA legado. Áudio e projeção são executados no Flute."; }
     public void SelectGeneralLibraryWorkspace() { IsLouvorJaWorkspace=false; IsTimerWorkspace=false; IsRaffleWorkspace=false; IsWorshipTimerWorkspace=false; IsLinkedVideoWorkspace=false; IsGeneralLibraryWorkspace=true; OperationMessage="Biblioteca de vídeos"; }
-    partial void OnLinkedVideoUrlChanged(string value) { ClearInspectedLinkedVideo(); LinkedVideoStatus = "Cole o link de um vídeo para consultar as qualidades MP4 disponíveis."; OnPropertyChanged(nameof(CanInspectLinkedVideo)); }
+    partial void OnLinkedVideoUrlChanged(string value) { ClearInspectedLinkedVideo(); LinkedVideoStatus = "Cole um link HTTPS de vídeo do YouTube. A consulta começa automaticamente."; OnPropertyChanged(nameof(CanInspectLinkedVideo)); }
     partial void OnLinkedVideoDateTextChanged(string value) { OnPropertyChanged(nameof(CanQueueLinkedVideo)); OnPropertyChanged(nameof(LinkedVideoSummary)); }
     partial void OnSelectedLinkedVideoDestinationChanged(LinkedVideoDestinationOption? value) { OnPropertyChanged(nameof(CanQueueLinkedVideo)); OnPropertyChanged(nameof(LinkedVideoSummary)); }
     partial void OnSelectedLinkedVideoFormatChanged(LinkedVideoFormat? value) { OnPropertyChanged(nameof(CanQueueLinkedVideo)); OnPropertyChanged(nameof(LinkedVideoSummary)); }

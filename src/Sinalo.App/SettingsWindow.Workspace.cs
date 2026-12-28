@@ -33,7 +33,7 @@ public partial class SettingsWindow
             }
         };
     }
-    private string CaptureSettings() => string.Join("|", ThemePreferenceCombo.SelectedIndex, ContentPathText.Text, CleanupEnabled.IsChecked, CleanupRetentionMonths.SelectedIndex, CleanupGracePeriodDays.Text, MissionsUrl.Text, ProvaiUrl.Text, HealthUrl.Text, MissionsPreviousSaturday.IsChecked, MissionsCurrentSaturday.IsChecked, MissionsNextSaturday.IsChecked, ProvaiPreviousSaturday.IsChecked, ProvaiCurrentSaturday.IsChecked, ProvaiNextSaturday.IsChecked, HealthPreviousSaturday.IsChecked, HealthCurrentSaturday.IsChecked, HealthNextSaturday.IsChecked, HealthChannelEnabled.IsChecked, HealthChannelUrl.Text, HealthChannelHeight.SelectedIndex, LouvorJaFluteEnabled.IsChecked);
+private string CaptureSettings() => string.Join("|", ThemePreferenceCombo.SelectedIndex, ContentPathText.Text, CleanupEnabled.IsChecked, CleanupRetentionMonths.SelectedIndex, CleanupGracePeriodDays.Text, MissionsUrl.Text, ProvaiUrl.Text, HealthUrl.Text, MissionsPreviousSaturday.IsChecked, MissionsCurrentSaturday.IsChecked, MissionsNextSaturday.IsChecked, ProvaiPreviousSaturday.IsChecked, ProvaiCurrentSaturday.IsChecked, ProvaiNextSaturday.IsChecked, HealthPreviousSaturday.IsChecked, HealthCurrentSaturday.IsChecked, HealthNextSaturday.IsChecked, HealthChannelEnabled.IsChecked, HealthChannelUrl.Text, HealthChannelHeight.SelectedIndex, LouvorJaFluteEnabled.IsChecked, ClipboardSuggestionsEnabled.IsChecked);
     private bool ValidateSettings()
     {
         if (_healthYouTubeConfiguration is not null)

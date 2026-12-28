@@ -1,5 +1,17 @@
 # Roadmap do Sinalo
 
+## Candidata não publicada — sugestão de vídeo copiado
+
+- Branch `feature/clipboard-video-suggestion`, base main alinhada à v1.6.2.
+- Spec: `Sinalo-specs/sugestao-video-area-transferencia.md`.
+- Carga média, criticidade baixa; independente da Liturgia e do Flute.
+- Opt-in nas Configurações, consulta ao clipboard somente ao voltar ao app,
+  seleção de categoria no fluxo Vídeo por link e nenhum download automático.
+- Incremento: URL válida colada ou aceita pela sugestão inicia consulta automática
+  de metadados após breve pausa; cancelamento e respostas obsoletas tratados.
+- Implementação aprovada manualmente pelo operador; publicação adiada para incluir
+  outra demanda na mesma versão. Sem tag ou release.
+
 **Versão em preparação:** 1.6.0 — integração opcional com Louvor JA Flute
 **Última publicada:** 1.5.0
 **Revisado em:** 02/11/2026

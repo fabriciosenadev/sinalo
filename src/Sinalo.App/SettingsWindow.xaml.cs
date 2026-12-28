@@ -24,7 +24,8 @@ public partial class SettingsWindow : Window
     public SettingsWindow(ISinaloConfigurationService service, IContentPathConfigurationService? contentPathConfigurationService = null, IContentPathMigrationService? contentPathMigrationService = null, IThemePreferenceService? themePreferenceService = null, SystemThemeService? themeService = null, IContentCleanupConfigurationService? cleanupConfigurationService = null,
         Sinalo.Application.Synchronization.IHealthYouTubeConfigurationService? healthYouTubeConfiguration = null,
         Sinalo.Application.Synchronization.IChannelVideoService? channelVideos = null,
-        Sinalo.Application.LouvorJa.ILouvorJaConfigurationStore? louvorJaConfiguration = null)
+        Sinalo.Application.LouvorJa.ILouvorJaConfigurationStore? louvorJaConfiguration = null,
+        IClipboardSuggestionPreference? clipboardPreference = null)
     {
         _service = service;
         _contentPathConfigurationService = contentPathConfigurationService;
@@ -35,7 +36,9 @@ public partial class SettingsWindow : Window
         _healthYouTubeConfiguration = healthYouTubeConfiguration;
         _channelVideos = channelVideos;
         _louvorJaConfiguration = louvorJaConfiguration;
+        _clipboardPreference = clipboardPreference;
         InitializeComponent();
+        ClipboardSuggestionsEnabled.IsEnabled = clipboardPreference is not null;
         HealthYouTubeSettings.IsEnabled = _healthYouTubeConfiguration is not null && _channelVideos is not null;
         Closed += (_, _) => _channelCancellation.Cancel();
         InitializeSettingsUi();
@@ -77,6 +80,7 @@ public partial class SettingsWindow : Window
                 HealthChannelFeedback.Text = _verifiedHealthChannel is { } identity ? $"Canal verificado: {identity.Name}" : "Verifique o canal antes de habilitar.";
             }
             await LoadLouvorJaPreferenceAsync();
+            await LoadClipboardPreferenceAsync();
         }
         finally
         {
@@ -165,6 +169,8 @@ public partial class SettingsWindow : Window
             }
             if (_louvorJaLoaded && _louvorJaConfiguration is not null && (LouvorJaFluteEnabled.IsChecked == true) != _initialLouvorJaEnabled)
                 await _louvorJaConfiguration.SetEnabledAsync(LouvorJaFluteEnabled.IsChecked == true);
+            if (_clipboardPreference is not null && _clipboardPreferenceLoaded)
+                await _clipboardPreference.SaveAsync(ClipboardSuggestionsEnabled.IsChecked == true);
             Saved = true; _saving = false; DialogResult = true;
         }
         catch (Exception exception)

@@ -111,6 +111,7 @@ public partial class App : System.Windows.Application
             LouvorJaConfigurationStore = new Sinalo.Infrastructure.LouvorJa.LouvorJaConfigurationStore(pathService),
             DataContext = new HomeViewModel(new SaturdayWindowService(), pathService, configurations, playbackScreens: playbackScreens, selectedPlaybackScreenNumber: selectedOutput?.ScreenNumber, timer: timerViewModel, raffle: raffleViewModel, worshipTimer: worshipTimerViewModel, allowDefaultPlaybackScreen: selectedOutput is not null),
             ConfigurationService = configurationService,
+            ClipboardPreference = new ClipboardSuggestionPreference(pathService),
             ContentPathConfigurationService = pathService,
             ContentPathMigrationService = new LocalContentPathMigrationService(pathService, contentCatalog, libraryRepository, contentOperations, playbackGate,
                 async()=>{if((await categories.ListAsync()).Any(x=>x.IsDeleting))throw new InvalidOperationException("Conclua a exclusão pendente de categorias antes de mudar a pasta de conteúdo.");}),

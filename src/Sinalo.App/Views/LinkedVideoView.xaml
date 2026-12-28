@@ -19,7 +19,7 @@
       Padding="0,0,12,0">
       <StackPanel>
         <TextBlock
-          Text="Consulte o vídeo, escolha o programa e adicione o download à fila."
+          Text="Cole o link para consultar automaticamente. Depois, escolha a categoria e a qualidade e confirme o download."
           Foreground="{DynamicResource Brush.TextSecondary}"
           Margin="0,4,0,24"
           TextWrapping="Wrap" />
@@ -31,7 +31,7 @@
           Padding="20">
           <StackPanel>
             <TextBlock
-              Text="1. Consultar vídeo — link"
+              Text="1. Cole o link do vídeo"
               Foreground="{DynamicResource Brush.TextPrimary}"
               Margin="0,0,0,5" />
             <StackPanel>
@@ -42,7 +42,7 @@
                 Margin="0,0,0,8" />
               <Button
                 HorizontalAlignment="Left"
-                Content="Consultar vídeo"
+                Content="Consultar novamente"
                 Click="InspectLinkedVideo_Click"
                 DockPanel.Dock="Right"
                 Margin="0,0,8,8"
@@ -53,6 +53,9 @@
               Foreground="{DynamicResource Brush.TextSecondary}"
               TextWrapping="Wrap"
               Margin="0,10,0,0" />
+            <ProgressBar Height="4" IsIndeterminate="True" Margin="0,8,0,0"
+              Visibility="{Binding IsInspectingLinkedVideo, Converter={StaticResource BooleanToVisibilityConverter}}"
+              AutomationProperties.Name="Consultando informações do vídeo"/>
             <StackPanel
               Visibility="{Binding HasLinkedVideo, Converter={StaticResource BooleanToVisibilityConverter}}">
               <TextBlock
