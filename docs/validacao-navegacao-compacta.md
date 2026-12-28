@@ -1,7 +1,8 @@
-# Validar navegação compacta — candidata
+# Validar navegação compacta — versão 1.7.0 em preparação
 
-Branch: feature/clipboard-video-suggestion. Sem Liturgia, commit ou release deste
-incremento. O commit 0fc30a5 de sugestão/consulta automática continua preservado.
+Branch: feature/clipboard-video-suggestion. Sem Liturgia. O commit 0fc30a5 de
+sugestão/consulta automática e o 1151ec7 de navegação foram preservados.
+Preparação conjunta da 1.7.0 autorizada após o aceite manual; publicação pendente.
 
 Abra PowerShell no checkout desta candidata:
 
@@ -55,16 +56,16 @@ dotnet run --project src/Sinalo.App/Sinalo.App.csproj --configuration Release
 
 Preferência: %LocalAppData%/Sinalo/data/navigation-preferences.json. Não editar
 ou apagar configurações reais para testar falhas; testes automatizados usam
-diretórios isolados. Publicação depende do aceite manual.
+diretórios isolados. Aceite manual aprovado; publicação depende de autorização.
 
 ## Resultado automatizado
 
 - Suíte completa final: 644 testes aprovados, sem falhas ou ignorados.
-- Cobertura total: 89,73% de linhas e 78,87% de branches.
+- Cobertura total na preparação da 1.7.0: 89,79% de linhas e 78,81% de branches.
 - Testes direcionados de navegação, categorias e layout passaram; imagens de
   claro/escuro e escala maior foram geradas e revisadas.
 - Corrigidos os rótulos de exclusão pendente e a altura de 40 px da ação global.
 - Uma execução intermediária abortou no runtime do host WPF. A repetição final
   concluiu normalmente e gerou o relatório de cobertura, sem reduzir critérios.
-- Teste manual aprovado pelo operador em 28/12/2026. Commit da navegação e
-  preparação da feature 1.7.0 autorizados; publicação ainda não realizada.
+- Teste manual aprovado pelo operador em 28/12/2026. Navegação registrada no
+  commit 1151ec7; preparação da feature 1.7.0 autorizada. Publicação não realizada.

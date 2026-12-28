@@ -31,11 +31,11 @@ Fila unica de sincronizacao ----> arquivos .part ----> validacao SHA-256
       Interface WPF ----> MPV persistente ----> tela principal / projetor
 ```
 
-Os conectores identificam os itens publicados nas URLs configuradas e montam um catalogo local. O video e baixado para armazenamento local antes do uso. Na opção Vídeo por link da navegação, o operador consulta os formatos de um link colado, escolhe o programa e a data de uso e coloca o pedido na mesma fila de downloads, sem depender da página trimestral.
+Os conectores identificam os itens publicados nas URLs configuradas e montam um catalogo local. O video e baixado para armazenamento local antes do uso. Pelo botão Adicionar vídeo no cabeçalho, o operador abre Vídeo por link; colar o link inicia a consulta de formatos. Depois ele escolhe a categoria, a qualidade e a data de uso e confirma o pedido na mesma fila de downloads, sem depender da página trimestral.
 
 ## Componentes
 
-### Navegação compacta — candidata não publicada
+### Navegação compacta — entrega 1.7.0
 
 Biblioteca e Programação ficam fora da rolagem temática dos grupos. Expanders
 agrupam programas, categorias, ferramentas e integrações. O último grupo só
@@ -55,7 +55,7 @@ revalida categorias e preserva link/consulta/qualidade. Conflito com o destino d
 um rascunho pede confirmação. Consulta automática continua no coordenador já
 existente; nenhum download é iniciado pela navegação.
 
-### Sugestão por clipboard — candidata não publicada
+### Sugestão por clipboard — entrega 1.7.0
 
 Somente a ativação da janela principal solicita leitura textual via
 `IClipboardTextReader`, na thread STA. `ClipboardVideoSuggestion` valida

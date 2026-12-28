@@ -1,7 +1,7 @@
-# Sugestão de vídeo copiado — candidata não publicada
+# Sugestão de vídeo copiado — versão 1.7.0 em preparação
 
 Abra a solução da branch feature/clipboard-video-suggestion, não o checkout
-antigo da main. Não exige Flute nem Liturgia. Nenhum release foi gerado.
+antigo da main. Não exige Flute nem Liturgia. Publicação da 1.7.0 pendente.
 
 Para executar sem instalar, abra PowerShell nesta pasta e use:
 
@@ -50,5 +50,5 @@ O Windows/WPF pode materializar o texto antes de rejeitar texto maior que o limi
   host inválido, texto extenso, ID repetido, troca de clipboard, seleção de destino,
   rascunho com confirmação/cancelamento e salvar/descartar Configurações.
 - O operador aprovou o teste manual da sugestão e da consulta automática.
-  Publicação adiada para incluir outra demanda na mesma versão; sem tag ou release.
+  Preparação conjunta da versão 1.7.0 autorizada, incluindo navegação compacta.
 - Os 30 testes direcionados de sugestão/consulta automática também passaram.

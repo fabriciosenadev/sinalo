@@ -4,7 +4,9 @@ Este documento descreve mudanças percebidas por quem usa o Sinalo. Alterações
 internas de bibliotecas, testes e automação só aparecem quando tiverem impacto
 direto na instalação ou no uso do aplicativo.
 
-## Em desenvolvimento — ainda não publicado
+## 1.7.0 - 28/12/2026
+
+### Navegação e adição de vídeos mais simples
 
 - Navegação compacta com Biblioteca e Programação fixas, grupos recolhíveis e
   preferência de expansão salva por perfil. Adicionar vídeo fica no cabeçalho,
@@ -15,7 +17,8 @@ direto na instalação ou no uso do aplicativo.
   Desligada por padrão em Configurações → Vídeos por link.
 - A consulta de informações e qualidades começa automaticamente ao colar um link
   válido ou aceitar uma sugestão. Alterar o link cancela a consulta anterior;
-  nenhuma dessas ações inicia o download.
+  nenhuma dessas ações inicia o download. Use Consultar novamente se precisar
+  repetir uma consulta que falhou.
 
 ## 1.6.2 - 14/12/2026
 

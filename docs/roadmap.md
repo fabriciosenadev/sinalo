@@ -1,6 +1,10 @@
 # Roadmap do Sinalo
 
-## Candidata para a mesma próxima versão — navegação compacta
+**Versão em preparação:** 1.7.0 — sugestão de links, consulta automática e navegação compacta.
+**Última publicada:** 1.6.2.
+**Revisado em:** 28/12/2026.
+
+## Entrega 1.7.0 em preparação — navegação compacta
 
 - Spec: `Sinalo-specs/navegacao-grupos-recolhiveis.md`, tasks N1–N7.
 - Biblioteca/Programação fixas; grupos recolhíveis para programas, categorias,
@@ -9,10 +13,10 @@
   rascunho e consulta automática já validada; sem download automático.
 - Carga média, criticidade média de usabilidade. Sem Liturgia.
 - Status: implementada e aprovada manualmente pelo operador em 28/12/2026.
-  Roteiro: [validar navegação](validacao-navegacao-compacta.md). Integra a próxima entrega conjunta,
-  sem nova tag ou release neste momento.
+  Roteiro: [validar navegação](validacao-navegacao-compacta.md). Integra a entrega conjunta
+  1.7.0. Nenhuma publicação ou tag foi autorizada nesta preparação.
 
-## Candidata não publicada — sugestão de vídeo copiado
+## Entrega 1.7.0 em preparação — sugestão de vídeo copiado
 
 - Branch `feature/clipboard-video-suggestion`, base main alinhada à v1.6.2.
 - Spec: `Sinalo-specs/sugestao-video-area-transferencia.md`.
@@ -21,12 +25,8 @@
   seleção de categoria no fluxo Vídeo por link e nenhum download automático.
 - Incremento: URL válida colada ou aceita pela sugestão inicia consulta automática
   de metadados após breve pausa; cancelamento e respostas obsoletas tratados.
-- Implementação aprovada manualmente pelo operador; publicação adiada para incluir
-  outra demanda na mesma versão. Sem tag ou release.
-
-**Versão em preparação:** 1.6.0 — integração opcional com Louvor JA Flute
-**Última publicada:** 1.5.0
-**Revisado em:** 02/11/2026
+- Implementação aprovada manualmente pelo operador. Preparação conjunta da 1.7.0
+  autorizada, com navegação compacta. Publicação continua pendente.
 
 Este roadmap separa o que já foi entregue das melhorias futuras. A série 1.x
 continua recebendo correções e novas funcionalidades compatíveis.
