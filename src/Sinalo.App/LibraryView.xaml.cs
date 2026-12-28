@@ -83,7 +83,7 @@ public partial class LibraryView : System.Windows.Controls.UserControl
     }
     private async void CategoryLink_Click(object sender,RoutedEventArgs e)
     {
-        if(_model is not null && await _model.ResolvePendingChangesAsync())(Window.GetWindow(this) as MainWindow)?.OpenLinkForCategory();
+        if(_model is not null && await _model.ResolvePendingChangesAsync() && Window.GetWindow(this) is MainWindow main)await main.OpenLinkForCategory();
     }
     private async void MediaList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

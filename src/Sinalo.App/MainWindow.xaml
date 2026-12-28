@@ -19,6 +19,37 @@
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter
         x:Key="BooleanToVisibilityConverter" />
+      <local:NavigationSelection x:Key="NavigationSelection"/>
+      <Style x:Key="CompactNavigationButton" TargetType="Button" BasedOn="{StaticResource Button.Navigation}">
+        <Setter Property="Height" Value="Auto"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Padding" Value="8,7"/>
+        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="local:NavigationSelection.IsSelected">
+          <Setter.Value><MultiBinding Converter="{StaticResource NavigationSelection}">
+            <Binding Path="Tag" RelativeSource="{RelativeSource Self}"/>
+            <Binding Path="ActiveNavigationKey" RelativeSource="{RelativeSource AncestorType=Window}"/>
+          </MultiBinding></Setter.Value>
+        </Setter>
+        <Style.Triggers><Trigger Property="local:NavigationSelection.IsSelected" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Brush.Selection}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+          <Setter Property="AutomationProperties.ItemStatus" Value="Selecionado"/>
+        </Trigger></Style.Triggers>
+      </Style>
+      <Style x:Key="NavigationActionButton" TargetType="Button" BasedOn="{StaticResource CompactNavigationButton}">
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.Button}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.ButtonBorder}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      </Style>
+      <Style x:Key="CompactNavigationGroup" TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+        <Setter Property="Margin" Value="0,0,0,8"/>
+        <Setter Property="HeaderTemplate"><Setter.Value><DataTemplate>
+          <TextBlock Text="{Binding}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,4"/>
+        </DataTemplate></Setter.Value></Setter>
+      </Style>
     </ResourceDictionary>
   </Window.Resources>
   <DockPanel Margin="16" TextElement.Foreground="{DynamicResource Brush.TextPrimary}">
@@ -62,6 +93,9 @@
         <WrapPanel
           DockPanel.Dock="Right"
           HorizontalAlignment="Right">
+          <Button x:Name="LinkedVideoNavigationButton" Content="Adicionar vídeo" Tag="link"
+                  Click="LinkedVideoWorkspace_Click" ToolTip="Adicionar vídeo por link. Para importar arquivos locais, use a Biblioteca."
+                  Style="{StaticResource NavigationActionButton}" Padding="12,7" Margin="0,0,8,8"/>
           <Button
             Content="{Binding DownloadsLabel}"
             Click="OpenDownloads_Click"
@@ -144,185 +178,37 @@
           VerticalAlignment="Center" />
       </WrapPanel>
     </WrapPanel>
-    <Border
-      Grid.Row="2"
-      Background="{DynamicResource Brush.Surface}"
-      BorderBrush="{DynamicResource Brush.Border}"
-      BorderThickness="1"
-      CornerRadius="8"
-      Padding="12"
-      Margin="0,0,16,0">
-      <ScrollViewer
-        x:Name="NavigationScrollViewer"
-        VerticalScrollBarVisibility="Auto"
-        HorizontalScrollBarVisibility="Disabled"
-        Padding="0,0,12,0">
-        <StackPanel>
-          <TextBlock
-            Text="Navegação"
-            FontSize="18"
-            FontWeight="SemiBold"
-            Margin="0,0,0,20" />
-          <Button Content="Biblioteca" Click="GeneralLibrary_Click" Margin="0,0,0,16">
-            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Button.Navigation}"><Style.Triggers>
-              <DataTrigger Binding="{Binding IsGeneralLibraryWorkspace}" Value="True"><Setter Property="Background" Value="{DynamicResource Brush.Selection}" /><Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" /></DataTrigger>
-            </Style.Triggers></Style></Button.Style>
-          </Button>
-          <TextBlock
-            Text="PROGRAMAS DE VÍDEO"
-            FontSize="12"
-            Foreground="{DynamicResource Brush.TextSecondary}"
-            Margin="0,0,0,8" />
-          <ItemsControl
-            ItemsSource="{Binding Sources}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button
-                  Content="{Binding Name}"
-                  Tag="{Binding Name}"
-                  Click="SourceFilter_Click">
-                  <Button.Style>
-                    <Style
-                      TargetType="Button"
-                      BasedOn="{StaticResource Button.Navigation}">
-                      <Style.Triggers>
-                        <DataTrigger
-                          Binding="{Binding IsSelected}"
-                          Value="True">
-                          <Setter
-                            Property="Background"
-                            Value="{DynamicResource Brush.Selection}" />
-                          <Setter
-                            Property="BorderBrush"
-                            Value="{DynamicResource Brush.Accent}" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </Button.Style>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button x:Name="ScheduleNavigationButton"
-            Content="Programação desta sessão"
-            Style="{DynamicResource Button.Navigation}"
-            Click="OpenSchedule_Click"
-            ToolTip="Ver e organizar os vídeos adicionados à programação; não inicia reprodução automática"
-            Margin="0,16,0,8" />
-          <TextBlock Text="MINHAS CATEGORIAS" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,16,0,8"/>
-          <ItemsControl x:Name="CustomCategoryNavigation" ItemsSource="{Binding CustomCategories, RelativeSource={RelativeSource AncestorType=Window}}">
-            <ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding}" Tag="{Binding}" ToolTip="{Binding Name}" Click="Category_Click" Style="{DynamicResource Button.Navigation}"/></DataTemplate></ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button x:Name="ManageCategoriesButton" Content="Criar / gerenciar categorias" Click="ManageCategories_Click" Style="{DynamicResource Button.Navigation}" Margin="0,8,0,8"/>
-          <TextBlock
-            Text="ADICIONAR VÍDEO"
-            FontSize="12"
-            Foreground="{DynamicResource Brush.TextSecondary}"
-            Margin="0,24,0,8" />
-          <Button
-            x:Name="LinkedVideoNavigationButton"
-            Content="Vídeo por link"
-            Click="LinkedVideoWorkspace_Click">
-            <Button.Style>
-              <Style
-                TargetType="Button"
-                BasedOn="{StaticResource Button.Navigation}">
-                <Style.Triggers>
-                  <DataTrigger
-                    Binding="{Binding IsLinkedVideoWorkspace}"
-                    Value="True">
-                    <Setter
-                      Property="Background"
-                      Value="{DynamicResource Brush.Selection}" />
-                    <Setter
-                      Property="BorderBrush"
-                      Value="{DynamicResource Brush.Accent}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Button.Style>
-          </Button>
-          <TextBlock
-            Text="FERRAMENTAS DE APRESENTAÇÃO"
-            FontSize="12"
-            Foreground="{DynamicResource Brush.TextSecondary}"
-            Margin="0,24,0,8" />
-          <Button
-            Content="Cronômetro"
-            Click="TimerWorkspace_Click">
-            <Button.Style>
-              <Style
-                TargetType="Button"
-                BasedOn="{StaticResource Button.Navigation}">
-                <Style.Triggers>
-                  <DataTrigger
-                    Binding="{Binding IsTimerWorkspace}"
-                    Value="True">
-                    <Setter
-                      Property="Background"
-                      Value="{DynamicResource Brush.Selection}" />
-                    <Setter
-                      Property="BorderBrush"
-                      Value="{DynamicResource Brush.Accent}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Button.Style>
-          </Button>
-          <Button
-            Content="Cronômetro de Culto"
-            Click="WorshipTimerWorkspace_Click">
-            <Button.Style>
-              <Style
-                TargetType="Button"
-                BasedOn="{StaticResource Button.Navigation}">
-                <Style.Triggers>
-                  <DataTrigger
-                    Binding="{Binding IsWorshipTimerWorkspace}"
-                    Value="True">
-                    <Setter
-                      Property="Background"
-                      Value="{DynamicResource Brush.Selection}" />
-                    <Setter
-                      Property="BorderBrush"
-                      Value="{DynamicResource Brush.Accent}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Button.Style>
-          </Button>
-          <Button
-            Content="Sorteio"
-            Click="RaffleWorkspace_Click">
-            <Button.Style>
-              <Style
-                TargetType="Button"
-                BasedOn="{StaticResource Button.Navigation}">
-                <Style.Triggers>
-                  <DataTrigger
-                    Binding="{Binding IsRaffleWorkspace}"
-                    Value="True">
-                    <Setter
-                      Property="Background"
-                      Value="{DynamicResource Brush.Selection}" />
-                    <Setter
-                      Property="BorderBrush"
-                      Value="{DynamicResource Brush.Accent}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Button.Style>
-          </Button>
-          <StackPanel x:Name="IntegrationNavigation" Visibility="Collapsed">
-            <TextBlock Text="INTEGRAÇÕES" FontSize="12" Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,24,0,8" TextWrapping="Wrap"/>
-            <Button x:Name="LouvorJaNavigationButton" Content="Louvor JA Flute">
-              <Button.Style><Style TargetType="Button" BasedOn="{StaticResource Button.Navigation}"><Style.Triggers>
-                <DataTrigger Binding="{Binding IsLouvorJaWorkspace}" Value="True"><Setter Property="Background" Value="{DynamicResource Brush.Selection}"/><Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/></DataTrigger>
-              </Style.Triggers></Style></Button.Style>
-            </Button>
-          </StackPanel>
+    <Border Grid.Row="2" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
+            BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,16,0">
+      <Grid x:Name="NavigationRegion">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel x:Name="FixedNavigation">
+          <TextBlock Text="Navegação" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+          <Button x:Name="GeneralLibraryNavigationButton" Content="Biblioteca" Tag="library" Click="GeneralLibrary_Click" Style="{StaticResource CompactNavigationButton}"/>
+          <Button x:Name="ScheduleNavigationButton" Content="Programação desta sessão" Click="OpenSchedule_Click"
+                  ToolTip="Ver e organizar a programação desta sessão; não inicia reprodução"
+                  Style="{StaticResource CompactNavigationButton}" Margin="0,0,0,12"/>
         </StackPanel>
-      </ScrollViewer>
+        <ScrollViewer Grid.Row="1" x:Name="NavigationScrollViewer" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+          <StackPanel>
+            <Expander x:Name="ProgramsNavigationGroup" Header="Programas de vídeo" Style="{StaticResource CompactNavigationGroup}" IsExpanded="True" Expanded="NavigationExpansionChanged" Collapsed="NavigationExpansionChanged"><ItemsControl x:Name="ProgramsNavigation" ItemsSource="{Binding Sources}"><ItemsControl.ItemTemplate><DataTemplate>
+              <Button Content="{Binding Name}" Tag="{Binding Name}" Click="SourceFilter_Click" Style="{StaticResource CompactNavigationButton}"/>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Expander>
+            <Expander x:Name="CategoriesNavigationGroup" Header="Minhas categorias" Style="{StaticResource CompactNavigationGroup}"  Expanded="NavigationExpansionChanged" Collapsed="NavigationExpansionChanged"><StackPanel>
+              <TextBlock x:Name="EmptyCategoriesHint" Text="Nenhuma categoria criada" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextSecondary}" Margin="8,4,0,8"/>
+              <ItemsControl x:Name="CustomCategoryNavigation" ItemsSource="{Binding CustomCategories, RelativeSource={RelativeSource AncestorType=Window}}">
+                <ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding}" Tag="{Binding}" ToolTip="{Binding Name}" Click="Category_Click" Style="{StaticResource CompactNavigationButton}"/></DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button x:Name="ManageCategoriesButton" Content="Criar / gerenciar categorias" Click="ManageCategories_Click" Style="{StaticResource CompactNavigationButton}"/>
+            </StackPanel></Expander>
+            <Expander x:Name="ToolsNavigationGroup" Header="Ferramentas" Style="{StaticResource CompactNavigationGroup}"  Expanded="NavigationExpansionChanged" Collapsed="NavigationExpansionChanged"><StackPanel><Button x:Name="TimerNavigationButton" Content="Cronômetro" Tag="tool:timer" Click="TimerWorkspace_Click" Style="{StaticResource CompactNavigationButton}"/><Button x:Name="WorshipNavigationButton" Content="Cronômetro de Culto" Tag="tool:worship" Click="WorshipTimerWorkspace_Click" Style="{StaticResource CompactNavigationButton}"/><Button x:Name="RaffleNavigationButton" Content="Sorteio" Tag="tool:raffle" Click="RaffleWorkspace_Click" Style="{StaticResource CompactNavigationButton}"/></StackPanel></Expander>
+            <StackPanel x:Name="IntegrationNavigation" Visibility="Collapsed">
+              <Expander x:Name="IntegrationsNavigationGroup" Header="Integrações" Style="{StaticResource CompactNavigationGroup}"  Expanded="NavigationExpansionChanged" Collapsed="NavigationExpansionChanged"><Button x:Name="LouvorJaNavigationButton" Content="Louvor JA Flute" Tag="integration:flute" Style="{StaticResource CompactNavigationButton}"/></Expander>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
     </Border>
     <Grid Grid.Row="2" Grid.Column="1" x:Name="WorkspaceRegion">
       <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsLouvorJaWorkspace}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Grid.Style>

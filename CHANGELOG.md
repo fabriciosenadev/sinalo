@@ -6,6 +6,10 @@ direto na instalação ou no uso do aplicativo.
 
 ## Em desenvolvimento — ainda não publicado
 
+- Navegação compacta com Biblioteca e Programação fixas, grupos recolhíveis e
+  preferência de expansão salva por perfil. Adicionar vídeo fica no cabeçalho,
+  com destino contextual e confirmação antes de alterar a categoria de um rascunho.
+
 - Opção para sugerir vídeos copiados ao voltar ao Sinalo. A sugestão preenche
   Vídeo por link; categoria e download continuam sob controle do operador.
   Desligada por padrão em Configurações → Vídeos por link.

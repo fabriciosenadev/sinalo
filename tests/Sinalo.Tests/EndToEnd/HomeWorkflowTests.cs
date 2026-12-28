@@ -40,6 +40,9 @@ public sealed class HomeWorkflowTests
                     Height = 420
                 };
                 window.Show();
+                ((Expander)window.FindName("ProgramsNavigationGroup")).IsExpanded=true;
+                ((Expander)window.FindName("CategoriesNavigationGroup")).IsExpanded=true;
+                ((Expander)window.FindName("ToolsNavigationGroup")).IsExpanded=true;
                 window.UpdateLayout();
                 var scroll = (ScrollViewer)window.FindName("NavigationScrollViewer");
                 Assert.True(scroll.ScrollableHeight > 0);

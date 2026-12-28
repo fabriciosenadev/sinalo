@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         InitializeLouvorJaIntegration();
         InitializeClipboardSuggestions();
         InitializeLinkedVideoInspection();
+        InitializeNavigation();
         SourceInitialized += (_, _) => SystemThemeService.ApplyTitleBar(this, SystemThemeService.IsWindowsDarkTheme());
         _timerRefresh.Tick += TimerRefresh_Tick;
         _updateCheckTimer.Tick += PeriodicUpdateCheck_Tick;
@@ -270,7 +271,7 @@ public partial class MainWindow : Window
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    private async void LinkedVideoWorkspace_Click(object sender, RoutedEventArgs e) { if (await CanLeaveLibraryAsync()) (DataContext as HomeViewModel)?.SelectLinkedVideoWorkspace(); }
+    private async void LinkedVideoWorkspace_Click(object sender, RoutedEventArgs e) => await OpenAddVideoAsync();
 
     internal async void InspectLinkedVideo_Click(object sender, RoutedEventArgs e)
     {

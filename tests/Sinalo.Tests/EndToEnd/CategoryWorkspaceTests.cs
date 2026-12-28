@@ -43,13 +43,13 @@ public sealed class CategoryWorkspaceTests
                     var list=(System.Windows.Controls.ListBox)view.FindName("MediaList");
                     list.SelectedItems.Add(model.Items[0]);list.SelectedItems.Add(model.Items[1]);Assert.Equal(2,list.SelectedItems.Count);
                     Assert.Contains(home.LinkedVideoDestinations,x=>x.CategoryId==category.Id);
-                    model.CategoryFilter=model.CategoryFilters.Single(x=>x.Id==category.Id);window.OpenLinkForCategory();
+                    model.CategoryFilter=model.CategoryFilters.Single(x=>x.Id==category.Id);await window.OpenLinkForCategory();
                     Assert.True(home.IsLinkedVideoWorkspace);Assert.Equal(category.Id,home.SelectedLinkedVideoDestination!.CategoryId);
                     home.SelectedLinkedVideoDestination=home.LinkedVideoDestinations.Single(x=>x.CategoryId==category.Id);
                     await service.RenameAsync(category,"Jovens");await window.RefreshCategoriesAsync();Assert.Equal("Jovens",home.SelectedLinkedVideoDestination!.Label);
                     await service.RemoveAsync((await service.ListAsync()).Single(x=>x.Id==category.Id),"missions");await window.RefreshCategoriesAsync();Assert.Empty(window.CustomCategories);
                     Assert.Null(home.SelectedLinkedVideoDestination);
-                    window.Close();var empty=new MainWindow();await empty.RefreshCategoriesAsync();empty.OpenLinkForCategory();empty.Close();
+                    window.Close();var empty=new MainWindow();await empty.RefreshCategoriesAsync();await empty.OpenLinkForCategory();empty.Close();
                     var manager=new CategoryManagerWindow(service);
                     manager.Resources.MergedDictionaries.Add(new ResourceDictionary{Source=new Uri("/Sinalo.App;component/VisualIdentity.xaml",UriKind.Relative)});
                     SystemThemeService.ApplyToResources(manager.Resources,true);manager.Show();

@@ -35,6 +35,26 @@ Os conectores identificam os itens publicados nas URLs configuradas e montam um 
 
 ## Componentes
 
+### Navegação compacta — candidata não publicada
+
+Biblioteca e Programação ficam fora da rolagem temática dos grupos. Expanders
+agrupam programas, categorias, ferramentas e integrações. O último grupo só
+aparece com integração habilitada; expandir não cria outra sessão Flute.
+Seleção usa chave de workspace/ID de categoria e marca cabeçalhos recolhidos
+como ativos. Alterações de catálogo com a mesma chave não reabrem grupos.
+
+`INavigationPreferenceStore` persiste somente os quatro estados de expansão em
+`data/navigation-preferences.json`, independente de clipboard, fontes e Flute.
+Ausência usa Programas aberto e demais fechados. Escritas são serializadas por
+perfil/serviço e enfileiradas na UI; a última escolha vence. Falha de leitura usa
+os padrões sem sobrescrever arquivo corrompido. Encerramento aguarda gravação
+pendente por no máximo dois segundos e cancela o restante.
+
+O botão global Adicionar vídeo chama o mesmo fluxo da Biblioteca e dos programas,
+revalida categorias e preserva link/consulta/qualidade. Conflito com o destino de
+um rascunho pede confirmação. Consulta automática continua no coordenador já
+existente; nenhum download é iniciado pela navegação.
+
 ### Sugestão por clipboard — candidata não publicada
 
 Somente a ativação da janela principal solicita leitura textual via

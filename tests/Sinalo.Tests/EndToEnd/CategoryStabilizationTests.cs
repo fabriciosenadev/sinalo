@@ -37,6 +37,7 @@ public sealed class CategoryStabilizationTests
         try
         {
             await main.RefreshCategoriesAsync();main.UpdateLayout();
+            ((Expander)main.FindName("CategoriesNavigationGroup")).IsExpanded=true;main.UpdateLayout();
             var navigation=(ItemsControl)main.FindName("CustomCategoryNavigation");
             var buttons=Descendants<Button>(navigation).Where(x=>x.Tag is MediaCategory).ToArray();
             Assert.Equal(2,buttons.Length);
@@ -119,7 +120,7 @@ public sealed class CategoryStabilizationTests
             await main.RefreshCategoriesAsync();
             library.CategoryFilter=library.CategoryFilters.Single(x=>x.Id==category.Id);
             library.ImportCategory=library.CategoryOptions.Single(x=>x.Id==category.Id);
-            library.MoveCategory=library.ImportCategory;home.SelectGeneralLibraryWorkspace();main.OpenLinkForCategory();
+            library.MoveCategory=library.ImportCategory;home.SelectGeneralLibraryWorkspace();await main.OpenLinkForCategory();
             if(setup==2)
             {
                 await service.RenameAsync(category,"Renomeada");await service.ReorderAsync(category.Id,1);

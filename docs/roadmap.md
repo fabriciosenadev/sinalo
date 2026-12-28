@@ -1,5 +1,17 @@
 # Roadmap do Sinalo
 
+## Candidata para a mesma próxima versão — navegação compacta
+
+- Spec: `Sinalo-specs/navegacao-grupos-recolhiveis.md`, tasks N1–N7.
+- Biblioteca/Programação fixas; grupos recolhíveis para programas, categorias,
+  ferramentas e integrações, com expansão persistida por perfil.
+- Adicionar vídeo no cabeçalho, reutilizando destino contextual, proteção de
+  rascunho e consulta automática já validada; sem download automático.
+- Carga média, criticidade média de usabilidade. Sem Liturgia.
+- Status: implementada e aprovada manualmente pelo operador em 28/12/2026.
+  Roteiro: [validar navegação](validacao-navegacao-compacta.md). Integra a próxima entrega conjunta,
+  sem nova tag ou release neste momento.
+
 ## Candidata não publicada — sugestão de vídeo copiado
 
 - Branch `feature/clipboard-video-suggestion`, base main alinhada à v1.6.2.

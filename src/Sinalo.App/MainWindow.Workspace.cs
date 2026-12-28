@@ -66,13 +66,7 @@ public partial class MainWindow
     }
     private void ClearSearch_Click(object sender, RoutedEventArgs e) { if (DataContext is HomeViewModel home) home.SearchQuery = ""; }
     private void CloseDetails_Click(object sender, RoutedEventArgs e) { if (DataContext is HomeViewModel home) home.DetailsOpen = false; }
-    private void AddLinkForProgram_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not HomeViewModel home) return;
-        var source = home.Sources.FirstOrDefault(item => item.Name == home.SelectedSource)?.Source;
-        home.SelectLinkedVideoWorkspace();
-        if (source is not null) home.SelectedLinkedVideoDestination = home.LinkedVideoDestinations.FirstOrDefault(item => item.Source == source);
-    }
+    private async void AddLinkForProgram_Click(object sender, RoutedEventArgs e) => await OpenAddVideoAsync();
     private void OpenDownloads_Click(object sender, RoutedEventArgs e) => new DownloadsWindow(this).ShowDialog();
     internal void ShowDownloads() => new DownloadsWindow(this).ShowDialog();
     private void OpenSchedule_Click(object sender, RoutedEventArgs e) => new SessionScheduleWindow(this).ShowDialog();

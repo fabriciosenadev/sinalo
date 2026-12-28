@@ -79,10 +79,10 @@ public partial class MainWindow
             && Library?.CategoryFilter is { Id: not "*", IsSystem: false } category ? category.Id : null;
         new CategoryManagerWindow(Categories, initialCategoryId){Owner=this}.ShowDialog();
     }
-    public void OpenLinkForCategory()
+    public async Task OpenLinkForCategory()
     {
         if(DataContext is not HomeViewModel home)return;
         var categoryId=Library?.CategoryFilter is {Id:not "*"} filter ? filter.Id : Library?.ImportCategory?.Id;
-        home.SelectLinkedVideoWorkspace();home.SelectedLinkedVideoDestination=home.LinkedVideoDestinations.FirstOrDefault(x=>x.CategoryId==categoryId);
+        await OpenAddVideoAsync(categoryId);
     }
 }
