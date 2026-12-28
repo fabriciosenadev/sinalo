@@ -82,6 +82,7 @@ public partial class MainWindow
         if(DataContext is not HomeViewModel home || MonitorService is null || PresentationOutputService is null || home.SelectedPlaybackScreen is null) return;
         var output=Sinalo.Application.Monitors.OutputSelectionResolver.Resolve(new Sinalo.Application.Playback.PlaybackConfiguration(home.SelectedPlaybackScreen.ScreenNumber, home.SelectedPlaybackScreen.MonitorKey),await MonitorService.GetOutputsAsync());
         if(output is null){home.OperationMessage="A tela selecionada não está disponível.";return;}
+        if(!await CanUseToolAsync("raffle"))return;
         var result=await PresentationOutputService.ShowAsync(new Sinalo.Application.Presentation.PresentationScene("Sorteio",home.Raffle.CurrentWinner,home.Raffle.StatusLabel),output);
         _presentationSceneKind="raffle";home.IsPresentationOpen=result.Succeeded;home.OperationMessage=result.Message;
     }

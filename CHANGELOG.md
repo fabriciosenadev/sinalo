@@ -4,25 +4,27 @@ Este documento descreve mudanças percebidas por quem usa o Sinalo. Alterações
 internas de bibliotecas, testes e automação só aparecem quando tiverem impacto
 direto na instalação ou no uso do aplicativo.
 
-## 1.6.2 - 14/12/2026
+## Em desenvolvimento — ainda não publicado
 
-### Correção da integração com Louvor JA Flute
-
-- O Sinalo aceita o nome antigo e o novo do executável do Flute. Caminhos válidos são mantidos; se a instalação mudou de pasta, selecione o novo executável no painel de integração.
-- A conexão aceita o volume decimal retornado pelo Flute atualizado. A falta de um volume válido não interrompe a conexão nem os demais controles.
-- Os avisos distinguem um pedido recusado pelo Flute de uma falha de conexão.
-- O instalador usa o pacote versionado do FFmpeg 9.1 para mesclar vídeo e áudio em downloads por link.
-
-## 1.6.1 - 05/12/2026
-
-### Correção da tela de reprodução
-
-- O Sinalo prepara a janela de vídeo na tela selecionada antes de liberar a
-  reprodução, inclusive no primeiro vídeo após abrir o aplicativo.
-- Se a saída não puder ser confirmada, o Sinalo informa a falha e não abre
-  o vídeo automaticamente em uma tela diferente.
-- Falhas de inicialização do MPV mantêm até três tentativas. O VLC e o
-  player padrão não são acionados automaticamente sem confirmação da saída.
+- Integração compatível com o novo `Louvor JA Flute.exe` e com o nome anterior.
+  Caminhos válidos são preservados; a troca automática só ocorre na mesma pasta.
+- Liturgia na navegação principal, com importação `.ja`, migração do roteiro
+  experimental e preservação dos vínculos entre execuções.
+- Editor para criar roteiro, incluir vídeos, músicas, notas, separadores e
+  ferramentas; remover só a ocorrência, sem apagar a mídia.
+- Busca de músicas da Liturgia igual à tela Flute: automática ao digitar, com
+  resultados em lista e a ação Vincular ao roteiro, sem iniciar a reprodução.
+- Operação manual de músicas na Liturgia: salve um título sem vínculo ou use
+  um vínculo existente para abrir o Flute sem depender do servidor de controle.
+- Volume do Flute aceita números inteiros e decimais. Os avisos distinguem
+  operação recusada, falta de resultados e música cuja abertura não foi confirmada.
+- Cronômetros e sorteio operados pelo roteiro, com configuração explícita,
+  controles compartilhados e avanço manual que não inicia recursos.
+- Tela Flute com controles acessíveis, seleção separada da música ativa e
+  abertura diretamente pelo resultado, no modo escolhido, sem comandos duplicados.
+- Atalhos para reproduzir o vídeo por link concluído ou encontrá-lo na Biblioteca.
+- Candidata aguardando aceite instalado/igreja. A operação remota de músicas no
+  Flute 2.1.6 continua sujeita à correção do catálogo no próprio Flute.
 
 ## 1.6.0 - 02/11/2026
 

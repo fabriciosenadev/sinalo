@@ -4,6 +4,14 @@ namespace Sinalo.App.ViewModels;
 /// <summary>Estado de interface. Não altera política de downloads ou persistência.</summary>
 public sealed partial class HomeViewModel
 {
+    [ObservableProperty] private bool isLiturgyWorkspace;
+    partial void OnIsLiturgyWorkspaceChanged(bool value) => RefreshWorkspace();
+    public void SelectLiturgyWorkspace()
+    {
+        IsLouvorJaWorkspace=IsGeneralLibraryWorkspace=IsTimerWorkspace=IsRaffleWorkspace=IsWorshipTimerWorkspace=IsLinkedVideoWorkspace=false;
+        IsLiturgyWorkspace=true; OperationMessage="Liturgia — operação manual";
+    }
+    private void LeaveLiturgyForWorkspace() { if(IsTimerWorkspace||IsRaffleWorkspace||IsWorshipTimerWorkspace||IsLinkedVideoWorkspace||IsGeneralLibraryWorkspace||IsLouvorJaWorkspace) IsLiturgyWorkspace=false; }
     [ObservableProperty] private string generalLibraryTitle="Biblioteca de vídeos";
     partial void OnGeneralLibraryTitleChanged(string value)=>OnPropertyChanged(nameof(WorkspaceTitle));
     [ObservableProperty] private bool detailsOpen;
@@ -28,6 +36,8 @@ public sealed partial class HomeViewModel
     {
         IsGeneralLibraryWorkspace = previous.IsGeneralLibraryWorkspace;
         IsLouvorJaWorkspace = previous.IsLouvorJaWorkspace;
+        IsLiturgyWorkspace = previous.IsLiturgyWorkspace;
+        LinkedVideoResultId=previous.LinkedVideoResultId;LinkedVideoResultTitle=previous.LinkedVideoResultTitle;
         IsTimerWorkspace = previous.IsTimerWorkspace;
         IsRaffleWorkspace = previous.IsRaffleWorkspace;
         IsWorshipTimerWorkspace = previous.IsWorshipTimerWorkspace;
@@ -69,6 +79,7 @@ public sealed partial class HomeViewModel
     partial void OnDetailsOpenChanged(bool value) => OnPropertyChanged(nameof(ShowCatalogDetails));
     private void RefreshWorkspace()
     {
+        LeaveLiturgyForWorkspace();
         foreach (var source in Sources) source.IsSelected = IsLibraryWorkspace && source.Name == SelectedSource;
         OnPropertyChanged(nameof(IsLibraryWorkspace));
         OnPropertyChanged(nameof(ShowProgramCalendar));
@@ -78,6 +89,7 @@ public sealed partial class HomeViewModel
     }
     public void SelectProgram(string name)
     {
+        IsLiturgyWorkspace = false;
         IsLouvorJaWorkspace = false;
         IsGeneralLibraryWorkspace = false;
         IsTimerWorkspace = IsWorshipTimerWorkspace = IsRaffleWorkspace = IsLinkedVideoWorkspace = false;

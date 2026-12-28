@@ -42,7 +42,7 @@ Os conectores identificam os itens publicados nas URLs configuradas e montam um 
 - **Tema visual**: o operador pode escolher claro, escuro ou acompanhar o Windows; a preferencia fica salva no SQLite e e aplicada a todas as janelas.
 - **MVVM com CommunityToolkit.Mvvm**: separa interface, estado e comandos.
 - **SQLite**: banco local de catalogo, estado de sincronizacao, configuracoes e historico basico.
-- **MPV**: processo externo embutido, pré-aquecido e controlado por IPC para reprodução ágil de arquivos locais. O aplicativo exige confirmação da saída e não abre automaticamente players externos que não a verificam.
+- **MPV**: processo externo embutido, pré-aquecido e controlado por IPC para reprodução ágil de arquivos locais. Se não estiver disponível, o Sinalo usa VLC e, por fim, o player padrão do Windows.
 - **FFmpeg/ffprobe**: leitura de metadados e geracao sob demanda de miniaturas.
 
 O FFmpeg incluído para mesclagem nos downloads por link é fixado por versão,
@@ -206,23 +206,15 @@ Os pedidos do operador entram em uma fila unica da sessao. Cada pedido guarda a 
 - A tela principal abre a Biblioteca geral; programas e ferramentas têm workspaces próprios.
 - Um item `Pronto` abre seu arquivo local no MPV, sem requisicao de rede. O
   `FallbackPlaybackLauncher` faz até três tentativas por solicitação quando a
-  falha de inicialização/conexão é elegível (`AllowsFallback`). Após as três
-  falhas, exibe a indisponibilidade sem iniciar VLC ou o player padrão, que
-  não permitem confirmar a saída antes de abrir o vídeo nesse fluxo.
+  falha de inicialização/conexão permite contingência (`AllowsFallback`). Só
+  depois das três falhas usa VLC e, na ausência dele, o player padrão do Windows.
   Sucesso, cancelamento ou falha não elegível interrompem as retentativas.
   Erros da mídia e falhas durante uma sessão não abrem outro player automaticamente.
   O pré-aquecimento na abertura é independente e não consome essas três tentativas.
   As chamadas são sequenciais e assíncronas, sem mudar os timeouts de cada tentativa;
-  a espera total até o erro pode aumentar em computadores lentos.
+  a espera total até a contingência pode aumentar em computadores lentos.
 
-- O MPV permanece ocioso entre vídeos e recebe a troca de arquivo por IPC.
-  `MpvOutputWindow` hospeda a janela filha do MPV via `--wid`, em uma thread STA
-  independente da interface principal. A janela é preparada oculta na saída
-  selecionada; só é exibida após confirmar o monitor e a janela filha do player.
-  A mídia carrega pausada e aguarda a confirmação antes de tocar. Se uma mudança
-  de saída for detectada durante a reprodução, a janela é ocultada e a sessão
-  encerrada, sem troca automática de monitor. Não compartilhar sua janela com
-  cronômetros/sorteio nem migrar a configuração do monitor.
+- O MPV permanece ocioso entre vídeos e recebe a troca de arquivo por IPC, reduzindo a espera em computadores com HD. Ele pode abrir em tela cheia no monitor selecionado pelo operador.
 - A UI exige uma tela de saida para a reproducao. Uma configuracao de tela
   existente e preservada; instalacoes legadas sem tela definida usam a tela
   principal informada pelo Windows. O operador pode escolher outra tela a
@@ -346,13 +338,19 @@ O Sinalo so marca um item como offline depois de validar um arquivo local comple
 
 ## Experiência integrada
 
-### Integração opcional com Louvor JA Flute — candidato em validação
+### Integração opcional com Louvor JA Flute — publicada na 1.6.0
 
 Exclusiva do projeto `louvorja/flute-app`, não do Louvor JA legado. A preferência
 `Enabled` em `louvor-ja-integration.json` é false por padrão, inclusive no JSON
 legado. O store compartilhado serializa leitura/modificação/escrita de habilitação
 e conexão, preservando os demais campos e substituindo o arquivo atomicamente.
 Não há migração SQLite. Habilitar não exige instalação/servidor disponível.
+
+A preparação da conexão aceita `Louvor JA.exe` e `Louvor JA Flute.exe`. O
+monitor procura o processo pelo nome do arquivo configurado e confirma o caminho
+completo. O carregamento para conexão só atualiza o caminho persistido se confirmar
+que o nome antigo não existe mais e que o novo já existe na mesma pasta; a porta
+e a habilitação são preservadas. Ler apenas a preferência de habilitação não grava.
 
 `MainWindow.LouvorJa` só cria View/sessão quando habilitada; desativada não há
 monitoramento de processo ou HTTP. Transições invalidam gerações e descartam
@@ -361,6 +359,35 @@ cancela buscas/conexão, oculta o menu e sai do workspace se aberto, preservando
 o processo externo e sua música. Nenhum código do projeto externo foi copiado.
 O runtime real está em Debug e Release; o simulador não é oferecido no menu.
 Ver guia e relatório em `docs/experimento-louvor-ja.md` antes da publicação.
+
+### Liturgia e operação integrada — candidata local não publicada
+
+`ILiturgyStore` e `LiturgyEditor` separam importação/persistência das Views.
+`FluteSongSearchView` é reutilizada no Flute e no editor da Liturgia. Ambas as
+buscas usam a mesma sessão e o mesmo controle de acesso ao transporte; texto,
+resultados e seleção pertencem a cada tela. O comando do editor guarda o
+vínculo no rascunho sem enviar um comando de abertura ao Flute.
+Um item de música pode não ter ID: nesse caso é operado manualmente. A ação
+manual também atende itens vinculados, usa o executável salvo e inicia apenas o
+processo se estiver fechado, sem depender do HTTP e sem iniciar a música ou
+mover o marcador. Para voltar à saída do Sinalo, uma apresentação do Flute
+confirmadamente ativa bloqueia a ação; se não puder ser verificada na Liturgia, a
+confirmação do operador vale somente para aquela ação.
+`LouvorJaHttpClient` aceita volume numérico entre 0 e 100, inclusive decimal,
+arredondado para a interface. Volume ausente ou inválido desabilita só esse
+controle. O diagnóstico registra rotas sem parâmetros e códigos HTTP, sem
+copiar respostas com dados do catálogo ou letras. O SQLite do Flute fica fora
+da integração.
+`LocalLiturgyStore` grava envelope de schema 1 em `data/liturgia.json` por troca
+atômica e backup, migrando `liturgia-experimento.json` somente quando não há
+definitivo. Ocorrências têm IDs próprios e presets tipados; execução é transitória.
+`LiturgyViewModel` controla editor e rascunho, e `LiturgyActionDispatcher` encaminha
+ações explícitas aos adaptadores do shell, sem fila automática. Views de ferramenta
+usam as mesmas sessões do HomeViewModel; nenhuma é recriada ao trocar seleção.
+O monitor e o player local são compartilhados; música é executada pelo Flute.
+Downloads publicam ID opcional de mídia no completion/snapshot. Atalhos consultam
+o cadastro atual e a Biblioteca limpa filtros/localiza página por ID, nunca título.
+Ver `docs/guia-liturgia.md` e relatório de validação antes de publicar a candidata.
 
 ### Fonte secundária do Minuto de Saúde — entrega 1.5.0
 

@@ -65,7 +65,7 @@ public partial class MainWindow
     private async void Category_Click(object sender,RoutedEventArgs e)
     {
         if(sender is not System.Windows.Controls.Button{Tag:MediaCategory category} || Library is null || DataContext is not HomeViewModel home)return;
-        if(!await Library.ResolvePendingChangesAsync())return;
+        if(!await CanLeaveLibraryAsync())return;
         home.SelectGeneralLibraryWorkspace();Library.CategoryFilter=Library.CategoryFilters.FirstOrDefault(x=>x.Id==category.Id);
         Library.Search="";Library.Origin=Library.Origins[0];
         home.GeneralLibraryTitle=category.Name;

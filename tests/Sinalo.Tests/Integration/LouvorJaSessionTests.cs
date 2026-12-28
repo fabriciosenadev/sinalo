@@ -13,11 +13,12 @@ public sealed class LouvorJaSessionTests
         public bool StartRemainsClosed;
         public bool StartFails;
         public int Starts;
+        public string? LastStartedPath;
         public Task<LouvorJaProcessObservation> InspectAsync(string executable, CancellationToken token = default)
         { token.ThrowIfCancellationRequested(); return Task.FromResult(Observation); }
         public Task StartAsync(string executable, CancellationToken token = default)
         {
-            token.ThrowIfCancellationRequested(); Starts++;
+            token.ThrowIfCancellationRequested(); Starts++; LastStartedPath = executable;
             if (StartFails) throw new IOException("Falha ao abrir o executável");
             if (!StartRemainsClosed) Observation = new(LouvorJaProcessState.Running, 11);
             return Task.CompletedTask;
@@ -59,6 +60,22 @@ public sealed class LouvorJaSessionTests
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         while (!condition()) await Task.Delay(5, deadline.Token);
+    }
+
+    [Fact]
+    public async Task ManualLauncherUsesTheConfiguredPathAndDoesNotStartASecondProcess()
+    {
+        var process = new ProcessMonitor { Observation = new(LouvorJaProcessState.Closed) };
+        var launcher = new LouvorJaManualLauncher(process);
+        var saved = new LouvorJaConfiguration(@"D:\Pasta personalizada\Louvor JA Flute.exe", 7777, Enabled: true);
+        Assert.Contains("habilite",await launcher.OpenAsync(saved with {Enabled=false},"Hino"));
+        Assert.Equal(0,process.Starts);
+        Assert.Contains("Hino",await launcher.OpenAsync(saved,"Hino"));
+        Assert.Equal(saved.ExecutablePath,process.LastStartedPath);
+        Assert.Contains("já está aberto",await launcher.OpenAsync(saved,"Hino"));
+        process.Observation = new(LouvorJaProcessState.Unknown,Detail:"Escolha o executável.");
+        Assert.Equal("Escolha o executável.",await launcher.OpenAsync(saved,"Hino"));
+        Assert.Equal(1,process.Starts);
     }
 
     [Fact]

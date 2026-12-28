@@ -14,6 +14,8 @@ public partial class LouvorJaIntegrationView : System.Windows.Controls.UserContr
     private Task? _disposal;
     private bool _startupRequested;
     private bool _disposed;
+    public bool ObserveFromLiturgy { get; set; }
+    public void RefreshObservation() { if(_session is not null)_session.ObserveContent=!_disposed&&(IsVisible||ObserveFromLiturgy); }
     public LouvorJaIntegrationViewModel Model { get; }
     public LouvorJaIntegrationView(bool useSimulator = false, Func<string?>? playbackConflict = null, ILouvorJaConfigurationStore? configurationStore = null,
         ILouvorJaProcessMonitor? processMonitor = null, ILouvorJaSession? session = null)
@@ -34,15 +36,22 @@ public partial class LouvorJaIntegrationView : System.Windows.Controls.UserContr
                 playbackConflict, action => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(action); });
             var configurationLoaded = false;
             Loaded += async (_, _) => { if (!_startupRequested && !configurationLoaded) { configurationLoaded = true; await Model.LoadConfigurationAsync(); } };
-            Unloaded += (_, _) => _session.ObserveContent = false;
-            IsVisibleChanged += (_, _) => _session.ObserveContent = !_disposed && IsVisible;
+            Unloaded += (_, _) => RefreshObservation();
+            IsVisibleChanged += (_, _) => RefreshObservation();
         }
         DataContext = Model;
+        Model.ConfirmReplacement=(current,next)=>UiDialog.Confirm(Window.GetWindow(this),"Trocar apresentação no Flute?",$"Encerrar/substituir “{current}” por “{next}”?","Substituir");
     }
     private void ChooseExecutable_Click(object sender, RoutedEventArgs e)
     {
         if (!Model.CanConnect) return;
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Selecione o executável do Louvor JA Flute instalado", Filter = "Louvor JA Flute (Louvor JA Flute.exe; Louvor JA.exe)|Louvor JA Flute.exe;Louvor JA.exe", CheckFileExists = true, Multiselect = false };
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Selecione o executável do Louvor JA Flute",
+            Filter = $"Louvor JA Flute ({LouvorJaExecutable.FluteName}; {LouvorJaExecutable.LegacyName})|{LouvorJaExecutable.FluteName};{LouvorJaExecutable.LegacyName}",
+            CheckFileExists = true,
+            Multiselect = false
+        };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) Model.ExecutablePath = dialog.FileName;
     }
     public Task InitializeSessionAsync() { _startupRequested = true; return Model.InitializeSessionAsync(); }

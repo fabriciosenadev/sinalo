@@ -14,6 +14,20 @@ namespace Sinalo.Tests.EndToEnd;
 public sealed class LibraryWorkflowTests
 {
     [Fact]
+    public async Task LinkedResultRevealsStableIdBeyondFirstPageAndClearsFilters()
+    {
+        using var fixture=new LibraryIntegrationTests();await fixture.InitializeAsync();
+        var paths=new LocalSinaloPathService(rootPath:fixture.Root);var repository=new SqliteLibraryRepository(paths);var catalog=new SqliteContentCatalog(paths);
+        for(var i=0;i<55;i++)await repository.SaveImportedAsync(new($"id-{i}",$"Vídeo {i:D3}",null,null,null,fixture.Video($"v{i}.mp4"),null,MediaStorageMode.Managed,MediaAvailability.Available,DateTimeOffset.UtcNow));
+        var activity=new PlaybackActivityGate();var validator=new Mp4LibraryValidator(activity);var operations=new ContentOperationGate();
+        var model=new LibraryViewModel(repository,new LocalLibraryImportService(paths,repository,validator,validator,operations,activity),new LocalLibraryFileService(repository,paths,validator,operations,activity),new(repository,catalog,new Launcher(),validator),catalog,new LocalContentDeletionService(catalog,paths));
+        model.Search="inexistente";model.Origin=model.Origins[2];
+        Assert.True(await model.RevealMediaAsync("id-54"));Assert.Equal("id-54",model.Selected!.Id);Assert.Contains("Página 2",model.PageLabel);Assert.True(model.DetailsOpen);Assert.Equal("",model.Search);
+        Assert.False(await model.RevealMediaAsync("apagado"));Assert.Contains("não está mais",model.Message);
+        model.EditInformationCommand.Execute(null);model.EditName="rascunho";model.ConfirmPendingChanges=()=>LibraryEditDecision.Cancel;
+        Assert.False(await model.RevealMediaAsync("id-1"));Assert.Equal("rascunho",model.EditName);
+    }
+    [Fact]
     public async Task OperatorImportsEditsPlaysSearchesAndRemovesWithoutDeletingOriginal()
     {
         using var fixture=new LibraryIntegrationTests(); await fixture.InitializeAsync();

@@ -8,6 +8,14 @@ namespace Sinalo.Tests.Unit;
 public sealed class SynchronizationQueueTests
 {
     [Fact]
+    public async Task CompletionRetainsMediaIdentityEvenWhenExistingAndNoNewDownload()
+    {
+        var queue=new SynchronizationQueue((_,_,_)=>Task.FromResult(new SynchronizationQueueCompletion(0,"canonical-id")));
+        SynchronizationQueueSnapshot? snapshot=null;queue.Changed+=s=>snapshot=s;
+        queue.Enqueue(Request(ContentSource.Health));await queue.WhenIdleAsync();
+        Assert.NotNull(snapshot);var entry=Assert.Single(snapshot.Entries);Assert.Equal("canonical-id",entry.MediaId);Assert.Equal(0,entry.ReadyItems);Assert.NotNull(entry.RequestKey);
+    }
+    [Fact]
     public async Task Queue_ShouldRunRequestsOneAtATimeInInsertionOrder()
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

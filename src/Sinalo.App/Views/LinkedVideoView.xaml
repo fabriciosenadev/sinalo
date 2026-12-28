@@ -121,6 +121,10 @@
       Grid.Row="1"
       Margin="0,12,0,0"
       HorizontalAlignment="Right">
+      <StackPanel Visibility="{Binding HasLinkedResult, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,0,12,0">
+        <TextBlock Text="{Binding LinkedVideoResultTitle, StringFormat='Último vídeo disponível: {0}'}" TextTrimming="CharacterEllipsis" MaxWidth="300"/>
+        <WrapPanel><Button Content="Reproduzir agora" Click="PlayResult_Click"/><Button Content="Ver na biblioteca" Click="RevealResult_Click"/></WrapPanel>
+      </StackPanel>
       <Button
         Content="Ver downloads"
         Click="OpenDownloads_Click"
